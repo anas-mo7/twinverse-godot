@@ -16,6 +16,7 @@ signal peer_joined(peer_id: String)
 signal peer_left(peer_id: String)
 signal peer_state(peer_id: String, position: Vector3, yaw: float)
 signal edit_received(pos: Vector3i, block_type: String)
+signal chat_received(peer_id: String, text: String)
 signal link_changed(connected: bool, detail: String)
 
 const RELAY_URL_SETTING: String = "twinverse/multiplayer/relay_url"
@@ -81,6 +82,18 @@ func send_state(position: Vector3, yaw: float) -> void:
 
 func send_edit(pos: Vector3i, block_type: String) -> void:
 	_send({"t": "edit", "pos": [pos.x, pos.y, pos.z], "type": block_type})
+
+
+## In-game chat. Returns false when the room is offline, so the caller can say so
+## instead of pretending the message went anywhere.
+func send_chat(text: String) -> bool:
+	var trimmed: String = text.strip_edges()
+	if trimmed.is_empty():
+		return false
+	if _socket == null or _socket.get_ready_state() != WebSocketPeer.STATE_OPEN or not is_joined:
+		return false
+	_send({"t": "chat", "text": trimmed.left(200)})
+	return true
 
 
 func _send(payload: Dictionary) -> void:
@@ -174,6 +187,8 @@ func _handle(text: String) -> void:
 				Vector3(float(pos[0]), float(pos[1]), float(pos[2])),
 				float(msg.get("yaw", 0.0))
 			)
+		"chat":
+			chat_received.emit(String(msg.get("id", "")), String(msg.get("text", "")))
 		"edit":
 			var p: Array = msg.get("pos", [0, 0, 0])
 			edit_received.emit(

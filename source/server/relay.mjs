@@ -61,6 +61,14 @@ wss.on('connection', (ws) => {
       broadcast(room, id, { t: 'peer', id, pos: msg.pos, yaw: msg.yaw });
       return;
     }
+    if (msg.t === 'chat') {
+      // In-game chat: short, plain text, relayed to the other players in the room.
+      const text = String(msg.text || '').slice(0, 200);
+      if (!text.trim()) return;
+      console.log(`chat room=${[...rooms.keys()].find((k) => rooms.get(k) === room)} from=${id} len=${text.length}`);
+      broadcast(room, id, { t: 'chat', id, text });
+      return;
+    }
     if (msg.t === 'edit') {
       const [x, y, z] = msg.pos;
       const key = `${x},${y},${z}`;

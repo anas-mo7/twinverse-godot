@@ -77,6 +77,10 @@ export class Room {
     try { msg = JSON.parse(String(raw)); } catch { return; }
     if (msg.t === 'state') {
       this.broadcast(ws, { t: 'peer', id: msg.id, pos: msg.pos, yaw: msg.yaw });
+    } else if (msg.t === 'chat') {
+      const text = String(msg.text || '').slice(0, 200);
+      if (!text.trim()) return;
+      this.broadcast(ws, { t: 'chat', id: msg.id, text });
     } else if (msg.t === 'edit') {
       const [x, y, z] = msg.pos;
       const pos = `${x},${y},${z}`;

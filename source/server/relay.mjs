@@ -41,7 +41,9 @@ wss.on('connection', (ws) => {
         room.secret = secret;
       } else if (room.secret !== secret) {
         send(ws, { t: 'rejected', reason: 'This room is private. Use the full invite link.' });
-        ws.close();
+        // Give the refusal time to travel before the socket goes: closing in the
+        // same tick loses the reason and the player only sees a dead link.
+        setTimeout(() => { try { ws.close(); } catch {} }, 500);
         return;
       }
       id = String(msg.id || `peer-${Math.random().toString(36).slice(2, 8)}`);

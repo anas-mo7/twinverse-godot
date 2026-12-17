@@ -133,6 +133,7 @@ var _crouch_pose_blend: float = 0.0
 var _world: Node
 var _hud: Node
 var _chat: Node
+var _link_banner: Node
 var _multiplayer_mgr: Node
 var _mining_target_pos: Vector3i = Vector3i(2147483647, 2147483647, 2147483647)
 var _mining_progress: float = 0.0
@@ -186,6 +187,24 @@ func _setup_chat() -> void:
         _chat.call("set_link", bool(net.get("is_joined")), String(net.get("last_detail")))
 
 
+## The banner that tells a player the room dropped, and brings it back.
+func _setup_link_banner() -> void:
+    _link_banner = load("res://scripts/link_banner.gd").new()
+    _link_banner.name = "LinkBanner"
+    add_child(_link_banner)
+    var net: Node = get_node_or_null("/root/Net")
+    if net != null:
+        net.connect("link_changed", _on_link_changed)
+        var joined: bool = bool(net.get("is_joined"))
+        if not joined and not String(net.get("last_detail")).is_empty():
+            _link_banner.call("show_link", false, String(net.get("last_detail")))
+
+
+func _on_link_changed(connected: bool, detail: String) -> void:
+    if _link_banner != null:
+        _link_banner.call("show_link", connected, detail)
+
+
 func toggle_chat() -> void:
     if _chat == null:
         return
@@ -224,6 +243,7 @@ func _ready() -> void:
     AvatarSkin.apply_outfit(character, who, outfit)
     AvatarSkin.dress(character, who)
     _setup_chat()
+    _setup_link_banner()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     var runtime_mode: String = String(ProjectSettings.get_setting(
         RUNTIME_MODE_SETTING, "survival"))

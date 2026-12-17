@@ -38,17 +38,24 @@ export class Room {
     const key = url.searchParams.get('k') || '';
     const seed = Number(url.searchParams.get('seed') || 0);
 
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
     if (this.seed === null) {
       this.seed = seed || Math.floor(Math.random() * 1e9);
     }
     if (this.secret === null) {
       this.secret = key;
     } else if (this.secret !== key) {
-      return new Response('private room', { status: 403 });
+      // Same rule as the local relay: answer with the reason, then close, so the
+      // player reads why instead of seeing a link that silently died.
+      server.accept();
+      server.send(JSON.stringify({ t: 'rejected', reason: 'This room is private. Use the full invite link.' }));
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      try { server.close(); } catch {}
+      return new Response(null, { status: 101, webSocket: client });
     }
 
-    const pair = new WebSocketPair();
-    const [client, server] = Object.values(pair);
     this.state.acceptWebSocket(server, [id]);
 
     const edits = [...this.edits.entries()].map(([pos, type]) => {

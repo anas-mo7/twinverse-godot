@@ -16,6 +16,8 @@ const DESKTOP_RENDER_DISTANCE: int = 5
 var render_scale: float = 1.0
 var render_distance: int = 3
 var show_fps: bool = false
+## Outfit id per character; his clothes and Malak's are saved separately.
+var outfits: Dictionary = {"anas": "classic", "malak": "classic"}
 
 
 func _ready() -> void:
@@ -41,6 +43,8 @@ func _load() -> void:
 		render_scale = float(config.get_value("video", "render_scale", render_scale))
 		render_distance = int(config.get_value("video", "render_distance", render_distance))
 		show_fps = bool(config.get_value("hud", "show_fps", show_fps))
+		outfits["anas"] = String(config.get_value("wardrobe", "anas", outfits["anas"]))
+		outfits["malak"] = String(config.get_value("wardrobe", "malak", outfits["malak"]))
 	apply()
 
 
@@ -68,9 +72,20 @@ func set_show_fps(value: bool) -> void:
 	_save()
 
 
+func outfit_for(character_id: String) -> String:
+	return String(outfits.get(character_id, "classic"))
+
+
+func set_outfit(character_id: String, outfit_id: String) -> void:
+	outfits[character_id] = outfit_id
+	_save()
+
+
 func _save() -> void:
 	var config := ConfigFile.new()
 	config.set_value("video", "render_scale", render_scale)
 	config.set_value("video", "render_distance", render_distance)
 	config.set_value("hud", "show_fps", show_fps)
+	config.set_value("wardrobe", "anas", outfit_for("anas"))
+	config.set_value("wardrobe", "malak", outfit_for("malak"))
 	config.save(CONFIG_PATH)

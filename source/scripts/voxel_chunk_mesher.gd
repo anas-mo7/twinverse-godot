@@ -290,10 +290,26 @@ static func _append_quad(
 		vertices.append(corner)
 		normals.append(normal)
 		colors.append(Color(tint, tint, tint, 1.0))
-	uvs.append(Vector2(0.0, 0.0))
-	uvs.append(Vector2(uv_width, 0.0))
-	uvs.append(Vector2(uv_width, uv_height))
-	uvs.append(Vector2(0.0, uv_height))
+	# Break up the visible tiling: every quad gets its own UV phase and may be
+	# mirrored, so the same 16px square does not stamp in a grid across a big
+	# stone face. Derived from the quad's own position, so it is stable per face.
+	var seed: int = int(absf(corners[0].x * 17.0 + corners[0].y * 31.0 + corners[0].z * 7.0))
+	var off_u: float = float((seed >> 2) % 4) * 0.25
+	var off_v: float = float((seed >> 4) % 4) * 0.25
+	var u0: float = 0.0
+	var u1: float = uv_width
+	if (seed & 1) == 1:
+		u0 = uv_width
+		u1 = 0.0
+	var v0: float = 0.0
+	var v1: float = uv_height
+	if (seed & 2) == 2:
+		v0 = uv_height
+		v1 = 0.0
+	uvs.append(Vector2(u0, v0) + Vector2(off_u, off_v))
+	uvs.append(Vector2(u1, v0) + Vector2(off_u, off_v))
+	uvs.append(Vector2(u1, v1) + Vector2(off_u, off_v))
+	uvs.append(Vector2(u0, v1) + Vector2(off_u, off_v))
 	indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
 
 

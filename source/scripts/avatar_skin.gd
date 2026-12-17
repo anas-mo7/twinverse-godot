@@ -130,3 +130,87 @@ static func _add_box(root: Node, box_name: String, pos: Vector3, size: Vector3,
     mesh_instance.mesh = box
     mesh_instance.position = pos
     root.add_child(mesh_instance)
+
+
+## Outfits are data: a palette per outfit, keyed by character. Adding an outfit
+## is a new entry here (or a .tres loaded into it), never a change to the mesh.
+const OUTFITS: Dictionary = {
+    "anas": {
+        "classic": {
+            "skin": Color(0.86, 0.65, 0.47), "hair": Color(0.32, 0.20, 0.12),
+            "eye": Color(0.06, 0.05, 0.04), "mouth": Color(0.36, 0.12, 0.10),
+            "shirt": Color(0.34, 0.18, 0.52), "sleeve": Color(0.42, 0.24, 0.62),
+            "pants": Color(0.13, 0.14, 0.24), "boots": Color(0.36, 0.22, 0.12),
+            "shorts": Color(0.13, 0.14, 0.24),
+        },
+        "explorer": {
+            "skin": Color(0.86, 0.65, 0.47), "hair": Color(0.28, 0.17, 0.10),
+            "eye": Color(0.06, 0.05, 0.04), "mouth": Color(0.36, 0.12, 0.10),
+            "shirt": Color(0.52, 0.40, 0.22), "sleeve": Color(0.60, 0.47, 0.27),
+            "pants": Color(0.24, 0.30, 0.20), "boots": Color(0.28, 0.18, 0.10),
+            "shorts": Color(0.24, 0.30, 0.20),
+        },
+        "night": {
+            "skin": Color(0.84, 0.63, 0.46), "hair": Color(0.10, 0.09, 0.09),
+            "eye": Color(0.06, 0.05, 0.04), "mouth": Color(0.32, 0.12, 0.12),
+            "shirt": Color(0.10, 0.11, 0.14), "sleeve": Color(0.16, 0.17, 0.22),
+            "pants": Color(0.09, 0.10, 0.12), "boots": Color(0.06, 0.06, 0.07),
+            "shorts": Color(0.09, 0.10, 0.12),
+        },
+        "ice": {
+            "skin": Color(0.88, 0.68, 0.52), "hair": Color(0.45, 0.33, 0.20),
+            "eye": Color(0.08, 0.07, 0.06), "mouth": Color(0.38, 0.16, 0.14),
+            "shirt": Color(0.30, 0.52, 0.66), "sleeve": Color(0.38, 0.62, 0.76),
+            "pants": Color(0.20, 0.26, 0.34), "boots": Color(0.30, 0.30, 0.34),
+            "shorts": Color(0.20, 0.26, 0.34),
+        },
+    },
+    "malak": {
+        "classic": {
+            "skin": Color(0.94, 0.78, 0.66), "hair": Color(0.40, 0.26, 0.15),
+            "eye": Color(0.10, 0.06, 0.04), "mouth": Color(0.52, 0.18, 0.20),
+            "shirt": Color(0.62, 0.20, 0.34), "sleeve": Color(0.70, 0.26, 0.40),
+            "pants": Color(0.22, 0.34, 0.52), "boots": Color(0.90, 0.42, 0.60),
+            "shorts": Color(0.22, 0.34, 0.52),
+        },
+        "rose": {
+            "skin": Color(0.94, 0.78, 0.66), "hair": Color(0.30, 0.16, 0.10),
+            "eye": Color(0.10, 0.06, 0.04), "mouth": Color(0.58, 0.20, 0.22),
+            "shirt": Color(0.74, 0.30, 0.36), "sleeve": Color(0.82, 0.38, 0.44),
+            "pants": Color(0.30, 0.26, 0.34), "boots": Color(0.86, 0.52, 0.44),
+            "shorts": Color(0.30, 0.26, 0.34),
+        },
+        "sky": {
+            "skin": Color(0.94, 0.78, 0.66), "hair": Color(0.34, 0.22, 0.14),
+            "eye": Color(0.10, 0.06, 0.04), "mouth": Color(0.50, 0.20, 0.22),
+            "shirt": Color(0.36, 0.58, 0.78), "sleeve": Color(0.44, 0.66, 0.86),
+            "pants": Color(0.24, 0.30, 0.44), "boots": Color(0.80, 0.86, 0.94),
+            "shorts": Color(0.24, 0.30, 0.44),
+        },
+        "forest": {
+            "skin": Color(0.93, 0.77, 0.65), "hair": Color(0.26, 0.18, 0.12),
+            "eye": Color(0.10, 0.06, 0.04), "mouth": Color(0.50, 0.18, 0.20),
+            "shirt": Color(0.26, 0.44, 0.30), "sleeve": Color(0.32, 0.52, 0.36),
+            "pants": Color(0.20, 0.24, 0.20), "boots": Color(0.44, 0.34, 0.22),
+            "shorts": Color(0.20, 0.24, 0.20),
+        },
+    },
+}
+
+
+static func outfit_ids(character_id: String) -> Array:
+    var table: Dictionary = OUTFITS.get(character_id, {})
+    return table.keys()
+
+
+static func outfit_palette(character_id: String, outfit_id: String) -> Dictionary:
+    var table: Dictionary = OUTFITS.get(character_id, {})
+    if table.has(outfit_id):
+        return table[outfit_id] as Dictionary
+    return PALETTES[DEFAULT_PALETTE] as Dictionary
+
+
+## Recolour a live character into an outfit. Safe to call repeatedly: it swaps
+## the material overrides in place rather than rebuilding any geometry.
+static func apply_outfit(root: Node, character_id: String, outfit_id: String) -> void:
+    _apply_recursive(root, outfit_palette(character_id, outfit_id))

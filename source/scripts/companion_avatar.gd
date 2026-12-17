@@ -12,6 +12,8 @@ const CHARACTER_SCENE: PackedScene = preload("res://scenes/character.tscn")
 
 @export var display_name: String = "Malak"
 @export var palette_id: String = "malak"
+## Which character this avatar is, for skin and wardrobe lookups.
+@export var character_id: String = "malak"
 ## Where the character stands, relative to the player's spawn point.
 @export var spawn_offset: Vector3 = Vector3(2.4, 0.0, -2.2)
 ## Set false to leave the character exactly where the scene placed it.
@@ -25,11 +27,21 @@ var _frames_waited: int = 0
 func _ready() -> void:
     _character = CHARACTER_SCENE.instantiate()
     add_child(_character)
-    AvatarSkin.apply(_character, palette_id)
-    AvatarSkin.dress(_character, palette_id)
+    var outfit: String = "classic"
+    var profile: Node = get_node_or_null("/root/PerfProfile")
+    if profile != null:
+        outfit = String(profile.call("outfit_for", character_id))
+    AvatarSkin.apply_outfit(_character, character_id, outfit)
+    AvatarSkin.dress(_character, character_id)
     if snap_to_ground:
         position = spawn_offset
     _add_name_tag()
+    add_to_group("companion")
+
+
+func apply_outfit(outfit_id: String) -> void:
+    if _character != null:
+        AvatarSkin.apply_outfit(_character, character_id, outfit_id)
 
 
 func _physics_process(_delta: float) -> void:

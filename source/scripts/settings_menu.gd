@@ -160,6 +160,7 @@ func _show_main() -> void:
         status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         _vbox.add_child(status)
 
+    _vbox.add_child(_make_button("Wardrobe", _show_wardrobe))
     _vbox.add_child(_make_button(_profile_button_text(), _on_cycle_profile))
     _vbox.add_child(_make_button(_fps_button_text(), _on_toggle_fps))
     _vbox.add_child(_make_button(_distance_button_text(), _on_cycle_distance))
@@ -397,3 +398,62 @@ func _on_cycle_distance() -> void:
     var next: int = current + 1 if current < 5 else 2
     profile.call("set_render_distance", next)
     _show_main()
+
+
+# ------------------------- wardrobe -------------------------
+
+const CHARACTERS: Array = [
+    {"id": "anas", "label": "Anas"},
+    {"id": "malak", "label": "Malak"},
+]
+const OUTFIT_LABELS: Dictionary = {
+    "classic": "Classic",
+    "explorer": "Explorer",
+    "night": "Night",
+    "ice": "Ice",
+    "rose": "Rose",
+    "sky": "Sky",
+    "forest": "Forest",
+}
+
+
+func _show_wardrobe() -> void:
+    _view = "wardrobe"
+    _clear_vbox()
+    _vbox.add_child(_make_title("Wardrobe"))
+    for entry: Dictionary in CHARACTERS:
+        var character_id: String = String(entry["id"])
+        var subtitle: Label = _make_subtitle(String(entry["label"]))
+        _vbox.add_child(subtitle)
+        var current: String = ""
+        var profile: Node = _profile()
+        if profile != null:
+            current = String(profile.call("outfit_for", character_id))
+        for outfit_id: String in AvatarSkin.outfit_ids(character_id):
+            var label: String = String(OUTFIT_LABELS.get(outfit_id, outfit_id))
+            if outfit_id == current:
+                label = "> " + label
+            _vbox.add_child(_make_button(label, _on_pick_outfit.bind(character_id, outfit_id)))
+    _vbox.add_child(_make_button("Back", _show_main))
+
+
+func _make_subtitle(text: String) -> Label:
+    var l: Label = Label.new()
+    l.text = text
+    l.add_theme_font_size_override("font_size", 18)
+    return l
+
+
+func _on_pick_outfit(character_id: String, outfit_id: String) -> void:
+    var profile: Node = _profile()
+    if profile != null:
+        profile.call("set_outfit", character_id, outfit_id)
+    _apply_outfit_live(character_id, outfit_id)
+    _show_wardrobe()
+
+
+func _apply_outfit_live(character_id: String, outfit_id: String) -> void:
+    var group: String = "player" if character_id == "anas" else "companion"
+    for node: Node in get_tree().get_nodes_in_group(group):
+        if node.has_method("apply_outfit"):
+            node.call("apply_outfit", outfit_id)

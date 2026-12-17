@@ -161,7 +161,11 @@ var _right_hip_rest_position: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
     add_to_group("player")
-    AvatarSkin.apply(character, "anas")
+    var profile_node: Node = get_node_or_null("/root/PerfProfile")
+    var outfit: String = "classic"
+    if profile_node != null:
+        outfit = String(profile_node.call("outfit_for", "anas"))
+    AvatarSkin.apply_outfit(character, "anas", outfit)
     AvatarSkin.dress(character, "anas")
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     var runtime_mode: String = String(ProjectSettings.get_setting(
@@ -210,6 +214,10 @@ func _cache_character_rest_pose() -> void:
     _face_rest_rotation = face.rotation
     _left_hip_rest_position = left_hip.position
     _right_hip_rest_position = right_hip.position
+
+
+func apply_outfit(outfit_id: String) -> void:
+    AvatarSkin.apply_outfit(character, "anas", outfit_id)
 
 
 func set_touch_move(vector: Vector2) -> void:

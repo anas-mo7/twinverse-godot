@@ -23,6 +23,7 @@
 [ext_resource type="PackedScene" uid="uid://coskte270eebo" path="res://scenes/sheep.tscn" id="21_sheep"]
 [ext_resource type="PackedScene" uid="uid://b11mdlqik1vf1" path="res://scenes/cat.tscn" id="22_cat"]
 [ext_resource type="Script" path="res://scripts/companion_avatar.gd" id="30_companion"]
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="31_touch"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.06, 0.05, 0.22, 1)
@@ -201,3 +202,6 @@ sand_texture = ExtResource("13_sand")
 script = ExtResource("30_companion")
 display_name = "Malak"
 palette_id = "malak"
+
+[node name="TouchControls" type="CanvasLayer" parent="."]
+script = ExtResource("31_touch")

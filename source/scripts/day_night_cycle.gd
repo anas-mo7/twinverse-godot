@@ -41,7 +41,7 @@ const FOG_NIGHT: Color = Color(0.42, 0.38, 0.78)
 ## sky ambient on top of the sun without the sky-contribution blend the Mobile
 ## renderer applies, so the same energy values blow the scene out. Scale ambient
 ## down on that renderer to keep the daylight readable.
-const COMPAT_AMBIENT_SCALE: float = 0.42
+const COMPAT_AMBIENT_SCALE: float = 0.30
 
 @export var sun_path: NodePath
 @export var environment_path: NodePath
@@ -127,4 +127,8 @@ func _apply(delta: float) -> void:
 		_env.ambient_light_energy = (
 			lerp(AMBIENT_ENERGY_NIGHT, AMBIENT_ENERGY_DAY, daylight) * _ambient_scale
 		)
-		_env.fog_light_color = FOG_NIGHT.lerp(FOG_DAY, daylight).lerp(SUNSET_HORIZON, glow * 0.4)
+		# Fog takes the sky's own horizon colour, so a short draw distance ends in
+		# sky instead of a visible wall of white.
+		var horizon_for_fog: Color = NIGHT_SKY_HORIZON.lerp(DAY_SKY_HORIZON, daylight)
+		horizon_for_fog = horizon_for_fog.lerp(SUNSET_HORIZON, glow * 0.85)
+		_env.fog_light_color = horizon_for_fog

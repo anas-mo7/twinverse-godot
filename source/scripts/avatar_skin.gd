@@ -72,6 +72,9 @@ static func _apply_recursive(node: Node, palette: Dictionary) -> void:
             var part: String = String(PART_OF_NODE.get(String(child.name), ""))
             if part != "" and palette.has(part):
                 _recolor(child, palette[part])
+            if String(child.name) in ["LeftEye", "RightEye"]:
+                # A slightly larger eye reads as a face at gameplay distance.
+                child.scale = Vector3(1.7, 1.5, 1.0)
         _apply_recursive(child, palette)
 
 
@@ -99,6 +102,9 @@ static func dress(root: Node, palette_id: String) -> void:
     var palette: Dictionary = PALETTES[id]
     _add_box(root, "Hood", Vector3(0.0, 1.30, 0.17), Vector3(0.36, 0.24, 0.16),
         (palette["shirt"] as Color).darkened(0.12))
+    # Hair fringe across the top of the face.
+    _add_box(root, "Fringe", Vector3(0.0, 1.63, -0.205), Vector3(0.40, 0.10, 0.05),
+        palette["hair"])
     if id == "malak":
         _add_box(root, "LongHair", Vector3(0.0, 1.36, 0.21), Vector3(0.40, 0.52, 0.12),
             palette["hair"])

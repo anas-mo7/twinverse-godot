@@ -4,6 +4,18 @@ extends RefCounted
 ## Pure greedy mesher for one column chunk. It reads world-coordinate voxel
 ## dictionaries and returns chunk-local vertex arrays grouped by render material.
 
+## Classic voxel face shading: a single sun direction faked per face orientation.
+## It gives every block depth without an SSAO pass, which the Compatibility
+## renderer used on phones does not have.
+const FACE_TINT: Dictionary = {
+	FACE_UP: 1.0,
+	FACE_DOWN: 0.52,
+	FACE_POS_X: 0.78,
+	FACE_NEG_X: 0.78,
+	FACE_POS_Z: 0.88,
+	FACE_NEG_Z: 0.88,
+}
+
 const FACE_UP: int = 0
 const FACE_DOWN: int = 1
 const FACE_POS_X: int = 2
@@ -90,7 +102,7 @@ static func _emit_horizontal_rects(
 			corners = [Vector3(x0, plane_y, z0), Vector3(x0, plane_y, z1), Vector3(x1, plane_y, z1), Vector3(x1, plane_y, z0)]
 		var uv_width: float = float(rect["height"]) if face == FACE_DOWN else float(rect["width"])
 		var uv_height: float = float(rect["width"]) if face == FACE_DOWN else float(rect["height"])
-		_append_quad(surfaces, String(rect["key"]), corners, normal, uv_width, uv_height)
+		_append_quad(surfaces, String(rect["key"]), corners, normal, uv_width, uv_height, float(FACE_TINT[face]))
 
 
 static func _build_x_faces(
@@ -151,7 +163,7 @@ static func _emit_x_rects(
 			corners = [Vector3(plane_x, y0, z0), Vector3(plane_x, y1, z0), Vector3(plane_x, y1, z1), Vector3(plane_x, y0, z1)]
 		var uv_width: float = float(rect["height"]) if face == FACE_NEG_X else float(rect["width"])
 		var uv_height: float = float(rect["width"]) if face == FACE_NEG_X else float(rect["height"])
-		_append_quad(surfaces, String(rect["key"]), corners, normal, uv_width, uv_height)
+		_append_quad(surfaces, String(rect["key"]), corners, normal, uv_width, uv_height, float(FACE_TINT[face]))
 
 
 static func _build_z_faces(
@@ -212,7 +224,7 @@ static func _emit_z_rects(
 			corners = [Vector3(x0, y0, plane_z), Vector3(x1, y0, plane_z), Vector3(x1, y1, plane_z), Vector3(x0, y1, plane_z)]
 		var uv_width: float = float(rect["height"]) if face == FACE_POS_Z else float(rect["width"])
 		var uv_height: float = float(rect["width"]) if face == FACE_POS_Z else float(rect["height"])
-		_append_quad(surfaces, String(rect["key"]), corners, normal, uv_width, uv_height)
+		_append_quad(surfaces, String(rect["key"]), corners, normal, uv_width, uv_height, float(FACE_TINT[face]))
 
 
 static func _empty_mask(size: int) -> Array[String]:
@@ -262,19 +274,22 @@ static func _append_quad(
 	corners: Array[Vector3],
 	normal: Vector3,
 	uv_width: float,
-	uv_height: float
+	uv_height: float,
+	tint: float = 1.0
 ) -> void:
 	if not surfaces.has(key):
-		surfaces[key] = {"vertices": [], "normals": [], "uvs": [], "indices": []}
+		surfaces[key] = {"vertices": [], "normals": [], "uvs": [], "colors": [], "indices": []}
 	var surface: Dictionary = surfaces[key] as Dictionary
 	var vertices: Array = surface["vertices"] as Array
 	var normals: Array = surface["normals"] as Array
 	var uvs: Array = surface["uvs"] as Array
+	var colors: Array = surface["colors"] as Array
 	var indices: Array = surface["indices"] as Array
 	var base: int = vertices.size()
 	for corner: Vector3 in corners:
 		vertices.append(corner)
 		normals.append(normal)
+		colors.append(Color(tint, tint, tint, 1.0))
 	uvs.append(Vector2(0.0, 0.0))
 	uvs.append(Vector2(uv_width, 0.0))
 	uvs.append(Vector2(uv_width, uv_height))

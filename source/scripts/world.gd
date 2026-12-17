@@ -65,6 +65,16 @@ const TREE_CELL_CHANCE: Dictionary = {
     BIOME_MOUNTAINS: 22,
 }
 
+## Multiplied into each block texture so the world shares one muted palette.
+const BLOCK_TINT: Dictionary = {
+    "dirt": Color(0.86, 0.78, 0.70),
+    "grass": Color(0.66, 0.80, 0.55),
+    "cobble": Color(0.84, 0.84, 0.86),
+    "wood": Color(0.86, 0.76, 0.64),
+    "leaves": Color(0.58, 0.76, 0.52),
+    "sand": Color(0.92, 0.87, 0.74),
+}
+
 const TYPE_DIRT: String = "dirt"
 const TYPE_GRASS: String = "grass"
 const TYPE_COBBLE: String = "cobble"
@@ -892,6 +902,8 @@ func _array_mesh_from_surface_data(surface_data: Dictionary) -> ArrayMesh:
         arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array(data["vertices"] as Array)
         arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array(data["normals"] as Array)
         arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array(data["uvs"] as Array)
+        if data.has("colors"):
+            arrays[Mesh.ARRAY_COLOR] = PackedColorArray(data["colors"] as Array)
         arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(data["indices"] as Array)
         mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
         mesh.surface_set_material(mesh.get_surface_count() - 1, _materials[render_key] as Material)
@@ -1152,6 +1164,10 @@ func _build_resources() -> void:
         material.albedo_texture = texture
         material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
         material.texture_repeat = true
+        # Face shading arrives as vertex colour; tint the texture into one muted
+        # palette so the six block types read as one place instead of six pastels.
+        material.vertex_color_use_as_albedo = true
+        material.albedo_color = BLOCK_TINT.get(block_type, Color(1, 1, 1, 1))
         _materials[block_type] = material
 
 

@@ -108,6 +108,12 @@ const CRACK_STAGE_PATHS: Array = [
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _first_person: bool = true
+
+# --- on-screen touch input (see scripts/touch_controls.gd) ---
+const TOUCH_LOOK_SENSITIVITY: float = 0.0035
+var _touch_move: Vector2 = Vector2.ZERO
+var _touch_mining: bool = false
+var _touch_jump_queued: bool = false
 var _walk_phase: float = 0.0
 var _block_highlight: Node3D
 var _crack_overlay: MeshInstance3D
@@ -206,6 +212,36 @@ func _cache_character_rest_pose() -> void:
     _right_hip_rest_position = right_hip.position
 
 
+func set_touch_move(vector: Vector2) -> void:
+    _touch_move = vector
+
+
+func set_touch_mining(held: bool) -> void:
+    _touch_mining = held
+    if held:
+        _punch_time = PUNCH_DURATION
+        _try_punch_target()
+
+
+func queue_touch_jump() -> void:
+    _touch_jump_queued = true
+
+
+func touch_place() -> void:
+    if _input_active():
+        _try_place_block()
+
+
+func touch_look(relative: Vector2) -> void:
+    if _overlay_open():
+        return
+    _yaw -= relative.x * TOUCH_LOOK_SENSITIVITY
+    _pitch -= relative.y * TOUCH_LOOK_SENSITIVITY
+    _pitch = clamp(_pitch, -PITCH_LIMIT, PITCH_LIMIT)
+    rotation.y = _yaw
+    camera_pivot.rotation.x = _pitch
+
+
 func _pointer_lock_available() -> bool:
     # Desktop builds capture the mouse for first-person look. Web builds and
     # touch devices cannot take pointer lock, so they play without it instead of
@@ -222,10 +258,16 @@ func _overlay_open() -> bool:
     return inv_open or _is_settings_menu_open()
 
 
+func _touch_active() -> bool:
+    return _touch_move != Vector2.ZERO or _touch_mining
+
+
 func _input_active() -> bool:
     if _overlay_open():
         return false
     if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        return true
+    if _touch_active():
         return true
     return not _pointer_lock_available()
 
@@ -371,8 +413,10 @@ func _physics_process(delta: float) -> void:
     )
 
     # Jump (disabled while crouching for true sneak).
-    if not _crouching and Input.is_physical_key_pressed(KEY_SPACE) and is_on_floor():
+    if not _crouching and (Input.is_physical_key_pressed(KEY_SPACE) or _touch_jump_queued) \
+            and is_on_floor():
         velocity.y = JUMP_VELOCITY
+    _touch_jump_queued = false
 
     # Movement input.
     var ix: float = 0.0
@@ -385,6 +429,9 @@ func _physics_process(delta: float) -> void:
         iz += 1.0
     if w_now:
         iz -= 1.0
+    if _touch_move.length() > 0.01:
+        ix += _touch_move.x
+        iz += _touch_move.y
     var wish_dir: Vector3 = (transform.basis * Vector3(ix, 0.0, iz)).normalized()
 
     var target_speed: float = WALK_SPEED
@@ -697,9 +744,8 @@ func _try_punch_target() -> void:
 func _update_mining(delta: float) -> void:
     if _world == null:
         return
-    var mining_held: bool = (
-        _input_active()
-        and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+    var mining_held: bool = _input_active() and (
+        Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or _touch_mining
     )
     if not mining_held:
         _stop_mining()

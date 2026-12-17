@@ -674,10 +674,14 @@ func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) ->
             blocks[Vector3i(LANDMARK_X + wide, arm_b, step)] = TYPE_COBBLE
             blocks.erase(Vector3i(LANDMARK_X + wide, arm_b + 1, step))
 
-    # Stone plinth under the arch.
-    for dx in range(-2, 3):
-        for dz in range(-2, 3):
+    # Stone only where the station touches the ground: a small pad under the
+    # walkway and a footing under each pillar, so the arch stands on the lawn
+    # instead of on a stone apron.
+    for dx in range(-1, 2):
+        for dz in range(-1, 2):
             blocks[Vector3i(LANDMARK_X + dx, surface_y, LANDMARK_Z + dz)] = TYPE_COBBLE
+    for side in [-2, 2]:
+        blocks[Vector3i(LANDMARK_X + side, surface_y, LANDMARK_Z)] = TYPE_COBBLE
 
     # Pillars, lintel and wooden caps.
     for side in [-2, 2]:
@@ -691,8 +695,8 @@ func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) ->
     # A signpost beside the path, where the message will be written.
     for dy in range(1, 4):
         blocks[Vector3i(SIGN_X, surface_y + dy, SIGN_Z)] = TYPE_WOOD
-    for dx in range(-1, 2):
-        for dy in range(2, 4):
+    for dx in range(-2, 3):
+        for dy in range(3, 5):
             blocks[Vector3i(SIGN_X + dx, surface_y + dy, SIGN_Z)] = TYPE_WOOD
 
     # Trees standing around the courtyard, so the station has company.
@@ -1145,13 +1149,13 @@ func _place_story_markers() -> void:
     _story_message = Label3D.new()
     _story_message.name = "MessageForMalak"
     _story_message.text = String(story.get("MALAK_MESSAGE"))
-    _story_message.font_size = 34
-    _story_message.pixel_size = 0.0042
-    _story_message.width = 520.0
+    _story_message.font_size = 44
+    _story_message.pixel_size = 0.0045
+    _story_message.width = 640.0
     _story_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _story_message.outline_size = 10
     _story_message.rotation.y = toward_walker
-    _story_message.position = Vector3(float(SIGN_X), float(base_y) + 2.45, float(SIGN_Z) - 0.56)
+    _story_message.position = Vector3(float(SIGN_X), float(base_y) + 3.6, float(SIGN_Z) - 0.70)
     _story_message.visible = false
     add_child(_story_message)
 
@@ -1166,8 +1170,8 @@ func _scatter_flowers(base_y: int, cache: Dictionary) -> void:
     var flower_spots: Array[Vector3] = []
     var grass_spots: Array[Vector3] = []
     for i in range(320):
-        var x: int = LANDMARK_X + rng.randi_range(-16, 16)
-        var z: int = LANDMARK_Z + rng.randi_range(-16, 16)
+        var x: int = LANDMARK_X + rng.randi_range(-11, 11)
+        var z: int = LANDMARK_Z + rng.randi_range(-11, 11)
         var on_first_arm: bool = z >= -1 and z <= 1 and x >= -1 and x <= LANDMARK_X + 1
         var on_second_arm: bool = x >= LANDMARK_X - 1 and x <= LANDMARK_X + 1 and z >= -1 and z <= LANDMARK_Z + 1
         if on_first_arm or on_second_arm:

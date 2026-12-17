@@ -21,16 +21,18 @@ func _init() -> void:
 		print("SHOT_FAIL no player or world")
 		quit()
 		return
-	# Stand on the path a little way back, at eye height, looking at the station.
+	# A free camera, so the frame is framed rather than fallen into: her view as
+	# she comes up the path, looking at the station from a few steps back.
 	var station: Node3D = world.get_node_or_null("StationName")
 	var base_y: float = float(world.call("get_spawn_height"))
 	if station != null:
 		base_y = station.global_position.y - 6.0
-	player.global_position = Vector3(0.5, base_y + 3.0, 0.5)
-	player.rotation.y = -3.0 * PI / 4.0
-	var pivot: Node3D = player.get_node_or_null("CameraPivot")
-	if pivot != null:
-		pivot.rotation.x = -0.02
+	var cam: Camera3D = Camera3D.new()
+	root.add_child(cam)
+	cam.current = true
+	cam.fov = 70.0
+	cam.global_position = Vector3(6.0, base_y + 4.2, -4.5)
+	cam.look_at(Vector3(4.2, base_y + 4.4, 6.0), Vector3.UP)
 	# The desktop-only dev hint has no business in a phone frame.
 	for panel: Node in get_nodes_in_group("debug_panel"):
 		if panel is CanvasItem:

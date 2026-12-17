@@ -43,6 +43,9 @@ const RUNTIME_SEED_SETTING: String = "game/runtime_world_seed"
 const SEA_LEVEL: int = 0  # surface at-or-below this is sand (beaches)
 const SNOW_LINE: int = 18  # above this, mountain tops turn to bare stone
 const STORY_MESSAGE_RANGE: float = 18.0
+const COURT_HALF: int = 7
+const SIGN_X: int = 3   # signpost beside the path
+const SIGN_Z: int = 4
 const LANDMARK_X: int = 6
 const LANDMARK_Z: int = 6
 const SPAWN_CLEAR_RADIUS: int = 6  # no trees this close to spawn
@@ -637,39 +640,81 @@ func _compute_chunk(coord: Vector2i) -> Dictionary:
     return {"blocks": blocks, "columns": cache}
 
 
-## Dirt tower at (5, 5) — placed as terrain when its chunk generates.
+## The travel station: a small stone plinth and an arch on open, level ground,
+## with a path leading to it from spawn and trees around it, so arriving there
+## reads as arriving somewhere rather than as walking into a quarry.
 func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) -> void:
-    # A travel-station arch near spawn: a small stone platform with two pillars
-    # and a lintel, so the world has one landmark you can see from the spawn
-    # point instead of only terrain. Deterministic, and kept inside one chunk.
     if coord != _chunk_of_xz(LANDMARK_X, LANDMARK_Z):
         return
-    var surface_y: int = _column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0]
-    var half: int = 3
-    for dx in range(-half, half + 1):
-        for dz in range(-half, half + 1):
-            var ground: Vector3i = Vector3i(LANDMARK_X + dx, surface_y, LANDMARK_Z + dz)
-            blocks[ground] = TYPE_COBBLE
-            var above: Vector3i = ground + Vector3i.UP
-            if blocks.has(above) and String(blocks[above]) in [TYPE_LEAVES, TYPE_WOOD]:
-                blocks.erase(above)
-    # Keep the station on open ground. Terrain is not flat everywhere, and on
-    # some seeds the arch was landing inside a hillside where nobody would ever
-    # see it, or the name and the message with it.
-    for dx in range(-half - 5, half + 6):
-        for dz in range(-half - 5, half + 6):
-            var column: Array = _column_info_cached(LANDMARK_X + dx, LANDMARK_Z + dz, cache)
-            var top: int = int(column[0])
-            for y in range(surface_y + 1, top + 2):
-                blocks.erase(Vector3i(LANDMARK_X + dx, y, LANDMARK_Z + dz))
+    var surface_y: int = int(_column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0])
+
+    # Level the courtyard and the approach to one height, so the station sits in
+    # a clearing and the path is walked rather than climbed. Grass goes back on
+    # top; stone is kept for the station itself so it reads as built.
+    for dx in range(-COURT_HALF, COURT_HALF + 1):
+        for dz in range(-COURT_HALF, COURT_HALF + 1):
+            _level_column(LANDMARK_X + dx, LANDMARK_Z + dz, surface_y, blocks, cache)
+    for step in range(-3, LANDMARK_X + 4):
+        for wide in range(-2, 3):
+            _level_column(step, wide, surface_y, blocks, cache)
+    for step in range(-3, LANDMARK_Z + 4):
+        for wide in range(-2, 3):
+            _level_column(LANDMARK_X + wide, step, surface_y, blocks, cache)
+
+    # Path from spawn to the station: two arms of three-wide stone that follow
+    # the ground under them, so the path is walked rather than climbed.
+    for step in range(0, LANDMARK_X + 1):
+        for wide in range(-1, 2):
+            var arm_a: int = int(_column_info_cached(step, wide, cache)[0])
+            blocks[Vector3i(step, arm_a, wide)] = TYPE_COBBLE
+            blocks.erase(Vector3i(step, arm_a + 1, wide))
+    for step in range(1, LANDMARK_Z + 1):
+        for wide in range(-1, 2):
+            var arm_b: int = int(_column_info_cached(LANDMARK_X + wide, step, cache)[0])
+            blocks[Vector3i(LANDMARK_X + wide, arm_b, step)] = TYPE_COBBLE
+            blocks.erase(Vector3i(LANDMARK_X + wide, arm_b + 1, step))
+
+    # Stone plinth under the arch.
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            blocks[Vector3i(LANDMARK_X + dx, surface_y, LANDMARK_Z + dz)] = TYPE_COBBLE
+
+    # Pillars, lintel and wooden caps.
     for side in [-2, 2]:
         for dy in range(1, 6):
             blocks[Vector3i(LANDMARK_X + side, surface_y + dy, LANDMARK_Z)] = TYPE_COBBLE
     for dx in range(-2, 3):
         blocks[Vector3i(LANDMARK_X + dx, surface_y + 6, LANDMARK_Z)] = TYPE_COBBLE
-    # Wooden caps where the lintel meets the pillars.
     for side in [-2, 2]:
         blocks[Vector3i(LANDMARK_X + side, surface_y + 5, LANDMARK_Z)] = TYPE_WOOD
+
+    # A signpost beside the path, where the message will be written.
+    for dy in range(1, 4):
+        blocks[Vector3i(SIGN_X, surface_y + dy, SIGN_Z)] = TYPE_WOOD
+    for dx in range(-1, 2):
+        for dy in range(2, 4):
+            blocks[Vector3i(SIGN_X + dx, surface_y + dy, SIGN_Z)] = TYPE_WOOD
+
+    # Trees standing around the courtyard, so the station has company.
+    for spot: Vector2i in [Vector2i(-6, -4), Vector2i(10, -6), Vector2i(-4, 11), Vector2i(11, 10)]:
+        var tx: int = LANDMARK_X + spot.x
+        var tz: int = LANDMARK_Z + spot.y
+        var t_top: int = int(_column_info_cached(tx, tz, cache)[0])
+        for entry: Array in _tree_blocks(tx, tz, t_top):
+            blocks[entry[0] as Vector3i] = entry[1] as String
+
+
+## Forces one column to a single height: dirt fills up, blocks above come off,
+## grass on top. Used to give the station a level clearing to stand in.
+func _level_column(x: int, z: int, target_y: int, blocks: Dictionary, cache: Dictionary) -> void:
+    var here: int = int(_column_info_cached(x, z, cache)[0])
+    if here < target_y:
+        for y in range(here + 1, target_y):
+            blocks[Vector3i(x, y, z)] = TYPE_DIRT
+    else:
+        for y in range(target_y + 1, here + 1):
+            blocks.erase(Vector3i(x, y, z))
+    blocks[Vector3i(x, target_y, z)] = TYPE_GRASS
 
 
 ## Merges worker-computed blocks into the world dictionaries in small batches,
@@ -1073,40 +1118,99 @@ func get_spawn_height() -> int:
     return _spawn_height
 
 
-## Her world: the travel station carries her name, and Anas's message waits at
-## the foot of it. Both are placed from code, so they exist with no relay, no
-## saved world and nobody else online.
+## Her world: her name is carved on the station lintel, Anas's message is
+## written on the signpost beside the path, and the ground around the station is
+## scattered with flowers and grass. All of it is built from code, so it exists
+## with no relay, no saved world and nobody else online.
 func _place_story_markers() -> void:
     var story: Node = get_node_or_null("/root/Story")
     if story == null or world_seed != int(story.get("MALAK_WORLD_SEED")):
         return
     var cache: Dictionary = {}
-    var base_y: int = _column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0]
+    var base_y: int = int(_column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0])
+    var toward_walker: float = PI  # the path arrives from -z, so faces turn that way
 
-    var station: Label3D = Label3D.new()
-    station.name = "StationName"
-    station.text = String(story.get("MALAK_STATION_NAME"))
-    station.font_size = 110
-    station.pixel_size = 0.007
-    station.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    station.outline_size = 18
-    station.modulate = Color(1.0, 0.95, 1.0, 0.96)
-    station.global_position = Vector3(float(LANDMARK_X), float(base_y) + 9.4, float(LANDMARK_Z))
-    add_child(station)
+    # Her name on the lintel, where a station's name belongs.
+    var lintel: Label3D = Label3D.new()
+    lintel.name = "StationName"
+    lintel.text = String(story.get("MALAK_STATION_NAME"))
+    lintel.font_size = 84
+    lintel.pixel_size = 0.005
+    lintel.outline_size = 16
+    lintel.rotation.y = toward_walker
+    lintel.position = Vector3(float(LANDMARK_X), float(base_y) + 6.0, float(LANDMARK_Z) - 0.56)
+    add_child(lintel)
 
+    # The message, written on the signboard by the path.
     _story_message = Label3D.new()
     _story_message.name = "MessageForMalak"
     _story_message.text = String(story.get("MALAK_MESSAGE"))
-    _story_message.font_size = 46
-    _story_message.pixel_size = 0.006
-    _story_message.width = 620.0
+    _story_message.font_size = 34
+    _story_message.pixel_size = 0.0042
+    _story_message.width = 520.0
     _story_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _story_message.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    _story_message.outline_size = 14
-    _story_message.modulate = Color(1.0, 1.0, 1.0, 0.97)
-    _story_message.global_position = Vector3(float(LANDMARK_X), float(base_y) + 2.6, float(LANDMARK_Z - 4))
+    _story_message.outline_size = 10
+    _story_message.rotation.y = toward_walker
+    _story_message.position = Vector3(float(SIGN_X), float(base_y) + 2.45, float(SIGN_Z) - 0.56)
     _story_message.visible = false
     add_child(_story_message)
+
+    _scatter_flowers(base_y, cache)
+
+
+## Flowers and tufts of grass, so the ground is a meadow and not a flat sheet.
+## Two multi-meshes, a few hundred quads, no textures: cheap enough for a phone.
+func _scatter_flowers(base_y: int, cache: Dictionary) -> void:
+    var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+    rng.seed = world_seed
+    var flower_spots: Array[Vector3] = []
+    var grass_spots: Array[Vector3] = []
+    for i in range(320):
+        var x: int = LANDMARK_X + rng.randi_range(-16, 16)
+        var z: int = LANDMARK_Z + rng.randi_range(-16, 16)
+        var on_first_arm: bool = z >= -1 and z <= 1 and x >= -1 and x <= LANDMARK_X + 1
+        var on_second_arm: bool = x >= LANDMARK_X - 1 and x <= LANDMARK_X + 1 and z >= -1 and z <= LANDMARK_Z + 1
+        if on_first_arm or on_second_arm:
+            continue
+        var top: int = int(_column_info_cached(x, z, cache)[0])
+        if top < SEA_LEVEL:
+            continue
+        if _block_for_depth(0, top, 0) != TYPE_GRASS:
+            continue
+        var spot: Vector3 = Vector3(float(x) + rng.randf_range(0.2, 0.8), float(top) + 1.02, float(z) + rng.randf_range(0.2, 0.8))
+        if i % 3 == 0:
+            flower_spots.append(spot)
+        else:
+            grass_spots.append(spot)
+    _make_quads("Flowers", flower_spots, Vector2(0.20, 0.20), [
+        Color(0.98, 0.86, 0.35), Color(0.93, 0.42, 0.55), Color(0.96, 0.96, 0.92), Color(0.62, 0.55, 0.95)])
+    _make_quads("GrassTufts", grass_spots, Vector2(0.16, 0.52), [Color(0.36, 0.62, 0.28), Color(0.44, 0.70, 0.32)])
+
+
+func _make_quads(node_name: String, spots: Array[Vector3], size: Vector2, palette: Array) -> void:
+    if spots.is_empty():
+        return
+    var quad: QuadMesh = QuadMesh.new()
+    quad.size = size
+    var material: StandardMaterial3D = StandardMaterial3D.new()
+    material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+    material.vertex_color_use_as_albedo = true
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    quad.material = material
+    var multimesh: MultiMesh = MultiMesh.new()
+    multimesh.transform_format = MultiMesh.TRANSFORM_3D
+    multimesh.use_colors = true
+    multimesh.mesh = quad
+    multimesh.instance_count = spots.size()
+    for i in range(spots.size()):
+        var xform: Transform3D = Transform3D(Basis(), spots[i])
+        multimesh.set_instance_transform(i, xform)
+        multimesh.set_instance_color(i, palette[i % palette.size()] as Color)
+    var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+    node.name = node_name
+    node.multimesh = multimesh
+    add_child(node)
 
 
 func get_world_seed() -> int:

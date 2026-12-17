@@ -21,14 +21,16 @@ func _init() -> void:
 		print("SHOT_FAIL no player or world")
 		quit()
 		return
-	# Frame the station itself rather than guessing from the spawn point.
+	# Stand on the path a little way back, at eye height, looking at the station.
 	var station: Node3D = world.get_node_or_null("StationName")
-	var aim: Vector3 = station.global_position + Vector3(0.0, -3.2, 0.0) if station != null else Vector3(6.0, 40.0, 6.0)
-	player.global_position = aim + Vector3(0.0, 0.8, 8.0)
-	player.rotation.y = 0.0
+	var base_y: float = float(world.call("get_spawn_height"))
+	if station != null:
+		base_y = station.global_position.y - 6.0
+	player.global_position = Vector3(0.5, base_y + 3.0, 0.5)
+	player.rotation.y = -3.0 * PI / 4.0
 	var pivot: Node3D = player.get_node_or_null("CameraPivot")
 	if pivot != null:
-		pivot.rotation.x = -0.12
+		pivot.rotation.x = -0.02
 	# The desktop-only dev hint has no business in a phone frame.
 	for panel: Node in get_nodes_in_group("debug_panel"):
 		if panel is CanvasItem:

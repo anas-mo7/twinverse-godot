@@ -31,8 +31,14 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "ChatPanel"
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_panel.position = Vector2(16, -220)
-	_panel.custom_minimum_size = Vector2(420, 200)
+	# Clear of the hotbar: the panel owns the strip above it and nothing else.
+	_panel.position = Vector2(12, -340)
+	_panel.custom_minimum_size = Vector2(400, 190)
+	var background: StyleBoxFlat = StyleBoxFlat.new()
+	background.bg_color = Color(0.05, 0.06, 0.10, 0.72)
+	background.set_corner_radius_all(8)
+	background.set_content_margin_all(10)
+	_panel.add_theme_stylebox_override("panel", background)
 	add_child(_panel)
 
 	var column: VBoxContainer = VBoxContainer.new()

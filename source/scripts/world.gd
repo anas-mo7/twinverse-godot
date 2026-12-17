@@ -653,6 +653,15 @@ func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) ->
             var above: Vector3i = ground + Vector3i.UP
             if blocks.has(above) and String(blocks[above]) in [TYPE_LEAVES, TYPE_WOOD]:
                 blocks.erase(above)
+    # Keep the station on open ground. Terrain is not flat everywhere, and on
+    # some seeds the arch was landing inside a hillside where nobody would ever
+    # see it, or the name and the message with it.
+    for dx in range(-half - 5, half + 6):
+        for dz in range(-half - 5, half + 6):
+            var column: Array = _column_info_cached(LANDMARK_X + dx, LANDMARK_Z + dz, cache)
+            var top: int = int(column[0])
+            for y in range(surface_y + 1, top + 2):
+                blocks.erase(Vector3i(LANDMARK_X + dx, y, LANDMARK_Z + dz))
     for side in [-2, 2]:
         for dy in range(1, 6):
             blocks[Vector3i(LANDMARK_X + side, surface_y + dy, LANDMARK_Z)] = TYPE_COBBLE

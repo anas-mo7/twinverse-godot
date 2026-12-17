@@ -52,6 +52,12 @@ func join(room: String, id: String, secret: String = "") -> void:
 	room_secret = secret
 	room_code = room
 	player_id = id
+	var story: Node = get_node_or_null("/root/Story")
+	if story != null:
+		# The room code alone pins the world, with or without a relay to ask.
+		var pinned: int = int(story.call("seed_for_room", room))
+		if pinned != 0:
+			ProjectSettings.set_setting("twinverse/forced_world_seed", pinned)
 	if relay_url().is_empty():
 		last_detail = "No relay host is configured yet, so rooms are offline."
 		link_changed.emit(false, last_detail)
@@ -145,6 +151,13 @@ func _process(_delta: float) -> void:
 
 
 func _send_join() -> void:
+	var story: Node = get_node_or_null("/root/Story")
+	if story != null and room_seed == 0:
+		# Her room always opens her world, whoever walks into it.
+		room_seed = int(story.call("seed_for_room", room_code))
+	if room_seed != 0:
+		# A story room pins the world, so the menu cannot override it on Play.
+		ProjectSettings.set_setting("twinverse/forced_world_seed", room_seed)
 	var payload: Dictionary = {"t": "join", "room": room_code, "id": player_id, "k": room_secret}
 	if room_seed != 0:
 		payload["seed"] = room_seed

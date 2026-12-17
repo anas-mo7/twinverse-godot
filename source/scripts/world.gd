@@ -42,6 +42,7 @@ const DEFAULT_SEED: int = 1337
 const RUNTIME_SEED_SETTING: String = "game/runtime_world_seed"
 const SEA_LEVEL: int = 0  # surface at-or-below this is sand (beaches)
 const SNOW_LINE: int = 18  # above this, mountain tops turn to bare stone
+const STORY_MESSAGE_RANGE: float = 18.0
 const LANDMARK_X: int = 6
 const LANDMARK_Z: int = 6
 const SPAWN_CLEAR_RADIUS: int = 6  # no trees this close to spawn
@@ -143,6 +144,7 @@ var _last_player_chunk: Vector2i = Vector2i(1000000, 1000000)
 var _collision_center: Vector2i = Vector2i.ZERO  # chunk the collider window follows
 var _collided: Dictionary = {}  # Vector2i → true (chunks whose exposed blocks have colliders)
 var _spawn_height: int = 0
+var _story_message: Label3D = null
 
 # Noise layers (built once in _ready).
 var _n_continental: FastNoiseLite
@@ -175,6 +177,7 @@ func _ready() -> void:
     _build_resources()
     print("Generating deterministic world with seed %d" % world_seed)
     _spawn_height = _column_info(0, 0)[0]
+    _place_story_markers()
     # Generate a small core synchronously so the player has ground to stand on
     # from frame one, then queue a much larger initial area that streams in
     # over the next seconds without hurting the frame rate.
@@ -224,6 +227,13 @@ func _queue_initial_area() -> void:
 
 
 func _process(_delta: float) -> void:
+    if _story_message != null and is_instance_valid(_story_message):
+        # The message is for her to find, not to read from across the map.
+        if _player == null or not is_instance_valid(_player):
+            _story_message.visible = false
+        else:
+            _story_message.visible = _player.global_position.distance_to(
+                _story_message.global_position) < STORY_MESSAGE_RANGE
     if _player == null or not is_instance_valid(_player):
         _player = get_tree().get_first_node_in_group("player") as Node3D
         if _player == null:
@@ -1052,6 +1062,42 @@ func has_block(pos: Vector3i) -> bool:
 
 func get_spawn_height() -> int:
     return _spawn_height
+
+
+## Her world: the travel station carries her name, and Anas's message waits at
+## the foot of it. Both are placed from code, so they exist with no relay, no
+## saved world and nobody else online.
+func _place_story_markers() -> void:
+    var story: Node = get_node_or_null("/root/Story")
+    if story == null or world_seed != int(story.get("MALAK_WORLD_SEED")):
+        return
+    var cache: Dictionary = {}
+    var base_y: int = _column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0]
+
+    var station: Label3D = Label3D.new()
+    station.name = "StationName"
+    station.text = String(story.get("MALAK_STATION_NAME"))
+    station.font_size = 110
+    station.pixel_size = 0.007
+    station.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    station.outline_size = 18
+    station.modulate = Color(1.0, 0.95, 1.0, 0.96)
+    station.global_position = Vector3(float(LANDMARK_X), float(base_y) + 9.4, float(LANDMARK_Z))
+    add_child(station)
+
+    _story_message = Label3D.new()
+    _story_message.name = "MessageForMalak"
+    _story_message.text = String(story.get("MALAK_MESSAGE"))
+    _story_message.font_size = 46
+    _story_message.pixel_size = 0.006
+    _story_message.width = 620.0
+    _story_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _story_message.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    _story_message.outline_size = 14
+    _story_message.modulate = Color(1.0, 1.0, 1.0, 0.97)
+    _story_message.global_position = Vector3(float(LANDMARK_X), float(base_y) + 2.6, float(LANDMARK_Z - 4))
+    _story_message.visible = false
+    add_child(_story_message)
 
 
 func get_world_seed() -> int:

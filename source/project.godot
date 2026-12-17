@@ -26,6 +26,7 @@ GameSettingsMenu="*res://scripts/settings_menu.gd"
 SceneTransition="*res://scripts/scene_transition.gd"
 PerfProfile="*res://scripts/perf_profile.gd"
 Net="*res://scripts/net_client.gd"
+Story="*res://scripts/twinverse_story.gd"
 
 [display]
 

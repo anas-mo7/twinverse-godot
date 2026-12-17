@@ -132,6 +132,7 @@ var _crouch_pose_blend: float = 0.0
 
 var _world: Node
 var _hud: Node
+var _chat: Node
 var _multiplayer_mgr: Node
 var _mining_target_pos: Vector3i = Vector3i(2147483647, 2147483647, 2147483647)
 var _mining_progress: float = 0.0
@@ -161,14 +162,68 @@ var _left_hip_rest_position: Vector3 = Vector3.ZERO
 var _right_hip_rest_position: Vector3 = Vector3.ZERO
 
 
+## Her build wears her character; his build wears his.
+func _is_malak_build() -> bool:
+    var story: Node = get_node_or_null("/root/Story")
+    return story != null and bool(story.call("is_malak_build"))
+
+
+func _chat_name() -> String:
+    return "Malak" if _is_malak_build() else "Anas"
+
+
+## Chat lives on the player so it follows the player through the world, and it
+## reports the room's real state instead of letting a message vanish.
+func _setup_chat() -> void:
+    _chat = load("res://scripts/chat_panel.gd").new()
+    _chat.name = "Chat"
+    add_child(_chat)
+    _chat.submitted.connect(_on_chat_submitted)
+    var net: Node = get_node_or_null("/root/Net")
+    if net != null:
+        net.connect("chat_received", _on_chat_received)
+        net.connect("link_changed", _on_chat_link_changed)
+        _chat.call("set_link", bool(net.get("is_joined")), String(net.get("last_detail")))
+
+
+func toggle_chat() -> void:
+    if _chat == null:
+        return
+    _chat.call("set_open", not bool(_chat.call("is_open")))
+
+
+func _on_chat_submitted(text: String) -> void:
+    var net: Node = get_node_or_null("/root/Net")
+    if net == null or not bool(net.call("send_chat", text)):
+        _chat.call("set_link", false, "Chat is offline: no room is connected yet.")
+        return
+    _chat.call("add_message", _chat_name(), text)
+
+
+func _on_chat_received(peer_id: String, text: String) -> void:
+    if _chat == null:
+        return
+    var shown: String = peer_id
+    if shown.is_empty():
+        shown = "Player"
+    _chat.call("add_message", shown.capitalize(), text)
+
+
+func _on_chat_link_changed(connected: bool, detail: String) -> void:
+    if _chat != null:
+        _chat.call("set_link", connected, detail)
+
+
 func _ready() -> void:
     add_to_group("player")
     var profile_node: Node = get_node_or_null("/root/PerfProfile")
     var outfit: String = "classic"
+    var who: String = "malak" if _is_malak_build() else "anas"
     if profile_node != null:
-        outfit = String(profile_node.call("outfit_for", "anas"))
-    AvatarSkin.apply_outfit(character, "anas", outfit)
-    AvatarSkin.dress(character, "anas")
+        outfit = String(profile_node.call("outfit_for", who))
+    AvatarSkin.apply_outfit(character, who, outfit)
+    AvatarSkin.dress(character, who)
+    _setup_chat()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     var runtime_mode: String = String(ProjectSettings.get_setting(
         RUNTIME_MODE_SETTING, "survival"))

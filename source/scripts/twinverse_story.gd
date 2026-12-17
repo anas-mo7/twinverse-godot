@@ -14,3 +14,16 @@ const MALAK_ROOM_CODE: String = "malak"   # what the invite link carries
 const MALAK_STATION_NAME: String = "Malak"
 
 const MALAK_MESSAGE: String = "PLACEHOLDER - Anas's message to Malak goes here."
+
+const FORCED_SEED_SETTING: String = "twinverse/forced_world_seed"
+
+
+## True only in the build exported for Malak. One project, two exports, one
+## feature tag: nothing else about the code changes between them.
+func is_malak_build() -> bool:
+	return OS.has_feature("malak_build")
+
+
+## The world seed a room asks for, or 0 when the room picks its own.
+func seed_for_room(room_code: String) -> int:
+	return MALAK_WORLD_SEED if room_code == MALAK_ROOM_CODE else 0

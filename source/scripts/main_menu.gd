@@ -100,6 +100,7 @@ func _ready() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(ui, "modulate:a", 1.0, 0.8) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_maybe_autostart_malak_world()
 
 
 func _process(delta: float) -> void:
@@ -166,6 +167,25 @@ func _on_mode_pressed() -> void:
 	_mode_button.text = "Game Mode: %s" % (
 		"Creative" if _selected_game_mode == MODE_CREATIVE else "Survival"
 	)
+
+
+## Her build: no seed box, no mode screen, no code to type. It opens her world
+## on the first frame she ever sees.
+func _maybe_autostart_malak_world() -> void:
+	var story: Node = get_node_or_null("/root/Story")
+	var net: Node = get_node_or_null("/root/Net")
+	var linked: bool = net != null and not String(net.get("room_code")).is_empty()
+	# Her build opens her world on its own, and a room link goes straight in too,
+	# so nobody has to find a button to reach the world they were sent.
+	if story != null and not bool(story.call("is_malak_build")) and not linked:
+		return
+	if linked and story != null:
+		_selected_world_seed = int(ProjectSettings.get_setting("twinverse/forced_world_seed", _selected_world_seed))
+	if story == null:
+		return
+	_selected_world_seed = int(story.get("MALAK_WORLD_SEED"))
+	ProjectSettings.set_setting("twinverse/forced_world_seed", _selected_world_seed)
+	_start_game()
 
 
 func _on_play_pressed() -> void:
@@ -261,6 +281,10 @@ func _on_multiplayer_cancelled() -> void:
 
 
 func _start_game() -> void:
+	# A room link (or her own build) pins the world; the seed box never wins over it.
+	var forced: int = int(ProjectSettings.get_setting("twinverse/forced_world_seed", 0))
+	if forced != 0:
+		_selected_world_seed = forced
 	ProjectSettings.set_setting(RUNTIME_SEED_SETTING, _selected_world_seed)
 	ProjectSettings.set_setting(RUNTIME_MODE_SETTING, _selected_game_mode)
 	for button: Button in [

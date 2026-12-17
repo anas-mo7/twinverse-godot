@@ -55,6 +55,7 @@ func _layout() -> void:
 		"place": {"center": Vector2(size.x - radius * 2.6, size.y - radius * 1.25), "radius": radius * 0.62, "label": "Place"},
 		"jump": {"center": Vector2(size.x - radius * 1.35, size.y - radius * 0.85), "radius": radius * 0.62, "label": "Jump"},
 		"menu": {"center": Vector2(size.x - radius * 0.7, radius * 0.7), "radius": radius * 0.5, "label": "Menu"},
+		"chat": {"center": Vector2(size.x - radius * 1.95, radius * 0.7), "radius": radius * 0.5, "label": "Chat"},
 	}
 	_draw_node.queue_redraw()
 
@@ -163,6 +164,9 @@ func _press_button(name: String) -> void:
 			var menus: Array = get_tree().get_nodes_in_group("settings_menu")
 			if not menus.is_empty() and menus[0].has_method("open"):
 				menus[0].call("open")
+		"chat":
+			if player.has_method("toggle_chat"):
+				player.call("toggle_chat")
 	_draw_node.queue_redraw()
 
 

@@ -339,7 +339,7 @@ func _on_disconnected() -> void:
 
 # ------------------------- input -------------------------
 
-func _input(event: InputEvent) -> void:
+func _input_key_handler(event: InputEvent) -> void:
     # Esc closes the menu when open. The Player script opens it on Esc when
     # nothing else (inventory, this menu) is consuming the event. Android's back
     # gesture arrives as ui_cancel and must always get out of the menu.
@@ -355,22 +355,31 @@ func _input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-    # A press outside the panel closes the menu (or leaves the wardrobe), which
-    # is the path a thumb takes when it misses the panel.
-    if not _is_open:
+func _input(event: InputEvent) -> void:
+    if _is_open and _handle_outside_press(event):
         return
+    _input_key_handler(event)
+
+
+func _handle_outside_press(event: InputEvent) -> bool:
+    # A press outside the panel closes the menu (or leaves the wardrobe). This
+    # runs in _input, before the GUI: a touch also produces an emulated mouse
+    # click that some full-screen HUD control can swallow, and a thumb that
+    # misses the panel must still get out.
+    if not _is_open:
+        return false
     var pos: Vector2 = Vector2(-1.0, -1.0)
     if event is InputEventScreenTouch and event.pressed:
         pos = event.position
     elif event is InputEventMouseButton and event.pressed:
         pos = event.position
     if pos.x < 0.0:
-        return
+        return false
     if _panel != null and _panel.get_global_rect().has_point(pos):
-        return
+        return false
     _leave_current_view()
     get_viewport().set_input_as_handled()
+    return true
 
 
 var _leave_locked: bool = false

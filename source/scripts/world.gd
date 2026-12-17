@@ -72,10 +72,10 @@ const TREE_CELL_CHANCE: Dictionary = {
 ## Multiplied into each block texture so the world shares one muted palette.
 const BLOCK_TINT: Dictionary = {
     "dirt": Color(0.86, 0.78, 0.70),
-    "grass": Color(0.55, 0.68, 0.46),
+    "grass": Color(0.48, 0.60, 0.40),
     "cobble": Color(0.84, 0.84, 0.86),
     "wood": Color(0.86, 0.76, 0.64),
-    "leaves": Color(0.46, 0.62, 0.42),
+    "leaves": Color(0.40, 0.55, 0.37),
     "sand": Color(0.92, 0.87, 0.74),
 }
 

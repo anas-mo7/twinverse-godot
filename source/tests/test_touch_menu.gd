@@ -8,12 +8,26 @@ var _menu: Node
 
 
 func _tap(pos: Vector2) -> void:
+    # A real touch also produces an emulated mouse click; the harness must send
+    # both or it will keep passing where the device fails.
+    var mdown := InputEventMouseButton.new()
+    mdown.button_index = MOUSE_BUTTON_LEFT
+    mdown.position = pos
+    mdown.global_position = pos
+    mdown.pressed = true
+    Input.parse_input_event(mdown)
     var down := InputEventScreenTouch.new()
     down.index = 0
     down.position = pos
     down.pressed = true
     Input.parse_input_event(down)
     await process_frame
+    var mup := InputEventMouseButton.new()
+    mup.button_index = MOUSE_BUTTON_LEFT
+    mup.position = pos
+    mup.global_position = pos
+    mup.pressed = false
+    Input.parse_input_event(mup)
     var up := InputEventScreenTouch.new()
     up.index = 0
     up.position = pos

@@ -72,6 +72,8 @@ static func _apply_recursive(node: Node, palette: Dictionary) -> void:
             var part: String = String(PART_OF_NODE.get(String(child.name), ""))
             if part != "" and palette.has(part):
                 _recolor(child, palette[part])
+            if String(child.name) == "Mouth":
+                child.visible = false
             if String(child.name) in ["LeftEye", "RightEye"]:
                 # Replaced by sclera + pupil geometry added in dress().
                 child.visible = false
@@ -109,6 +111,11 @@ static func dress(root: Node, palette_id: String) -> void:
             Vector3(0.095, 0.075, 0.02), Color(0.96, 0.96, 0.94))
         _add_box(root, "EyePupil", Vector3(0.105 * side + 0.008, 1.50, -0.228),
             Vector3(0.045, 0.055, 0.02), Color(0.10, 0.08, 0.07))
+    # Nose and a smaller mouth, so the face is not just two eyes on a slab.
+    _add_box(root, "Nose", Vector3(0.0, 1.47, -0.222), Vector3(0.07, 0.075, 0.055),
+        (palette["skin"] as Color).darkened(0.10))
+    _add_box(root, "MouthSmall", Vector3(0.0, 1.405, -0.214), Vector3(0.105, 0.032, 0.02),
+        (palette["mouth"] as Color).darkened(0.25))
     # Hair that frames the face: sides and back, so the face reads as an opening
     # in the hair rather than a flat bright square.
     for side in [-1.0, 1.0]:

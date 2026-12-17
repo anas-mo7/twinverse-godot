@@ -89,12 +89,19 @@ func _face_player() -> void:
 func _add_name_tag() -> void:
     var label: Label3D = Label3D.new()
     label.text = display_name
-    label.font_size = 48
-    label.pixel_size = 0.005
+    # Constant screen size at any distance: a nameplate must not swell to fill
+    # the screen when the camera is close.
+    label.fixed_size = true
+    label.font_size = 26
+    label.pixel_size = 0.0012
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     label.no_depth_test = true
     label.position = Vector3(0.0, 2.15, 0.0)
     label.modulate = Color(1.0, 1.0, 1.0, 0.92)
-    label.outline_size = 12
+    label.outline_size = 10
     label.outline_modulate = Color(0.05, 0.05, 0.08, 0.85)
+    # Fade out when the camera is right on top of her or far away.
+    label.visibility_range_begin = 1.6
+    label.visibility_range_end = 26.0
+    label.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
     add_child(label)

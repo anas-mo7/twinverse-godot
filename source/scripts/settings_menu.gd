@@ -36,6 +36,7 @@ func _enter_tree() -> void:
     add_to_group("settings_menu")
 
 
+
 func _ready() -> void:
     layer = 50
     _build_ui()
@@ -81,6 +82,7 @@ func _build_ui() -> void:
     _overlay.color = Color(0.0, 0.0, 0.0, 0.55)
     _overlay.set_anchors_preset(Control.PRESET_FULL_RECT, true)
     _overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    _overlay.gui_input.connect(_on_overlay_input)
     add_child(_overlay)
 
     var center: CenterContainer = CenterContainer.new()
@@ -339,13 +341,55 @@ func _on_disconnected() -> void:
 
 func _input(event: InputEvent) -> void:
     # Esc closes the menu when open. The Player script opens it on Esc when
-    # nothing else (inventory, this menu) is consuming the event.
+    # nothing else (inventory, this menu) is consuming the event. Android's back
+    # gesture arrives as ui_cancel and must always get out of the menu.
     if not _is_open:
         return
+    var wants_close: bool = false
     if event is InputEventKey and event.pressed and not event.echo:
-        if event.keycode == KEY_ESCAPE:
-            close()
-            get_viewport().set_input_as_handled()
+        wants_close = event.keycode == KEY_ESCAPE
+    elif event.is_action_pressed("ui_cancel"):
+        wants_close = true
+    if wants_close:
+        _leave_current_view()
+        get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+    # A press outside the panel closes the menu (or leaves the wardrobe), which
+    # is the path a thumb takes when it misses the panel.
+    if not _is_open:
+        return
+    var pos: Vector2 = Vector2(-1.0, -1.0)
+    if event is InputEventScreenTouch and event.pressed:
+        pos = event.position
+    elif event is InputEventMouseButton and event.pressed:
+        pos = event.position
+    if pos.x < 0.0:
+        return
+    if _panel != null and _panel.get_global_rect().has_point(pos):
+        return
+    _leave_current_view()
+    get_viewport().set_input_as_handled()
+
+
+var _leave_locked: bool = false
+
+
+func _process(_delta: float) -> void:
+    # One physical tap produces a touch event and an emulated mouse event in the
+    # same frame; only the first of the pair may change the screen.
+    _leave_locked = false
+
+
+func _leave_current_view() -> void:
+    if _leave_locked:
+        return
+    _leave_locked = true
+    if _view == "wardrobe":
+        _show_main()
+    else:
+        close()
 
 
 func _profile() -> Node:
@@ -469,3 +513,9 @@ func _apply_outfit_live(character_id: String, outfit_id: String) -> void:
     for node: Node in get_tree().get_nodes_in_group(group):
         if node.has_method("apply_outfit"):
             node.call("apply_outfit", outfit_id)
+
+
+func _on_overlay_input(event: InputEvent) -> void:
+    # Tapping the dim area outside the panel closes the menu.
+    if event is InputEventMouseButton and event.pressed:
+        _leave_current_view()

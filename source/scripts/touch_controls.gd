@@ -35,6 +35,16 @@ func _ready() -> void:
 	_layout()
 
 
+func _process(_delta: float) -> void:
+	# Keep the controls visible exactly when no overlay owns the screen, without
+	# waiting for the next touch event to notice.
+	var wanted: bool = not _overlay_open()
+	if _draw_node.visible != wanted:
+		_draw_node.visible = wanted
+		if wanted:
+			_draw_node.queue_redraw()
+
+
 func _layout() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var radius: float = minf(size.x, size.y) * STICK_RADIUS_RATIO
@@ -55,7 +65,18 @@ func _player_node() -> Node3D:
 	return _player
 
 
+func _overlay_open() -> bool:
+	var menus: Array = get_tree().get_nodes_in_group("settings_menu")
+	if not menus.is_empty() and menus[0].has_method("is_open") and bool(menus[0].call("is_open")):
+		return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
+	# While the settings or wardrobe screen owns the screen, the touch layer must
+	# not swallow taps: those taps are how the menu's own buttons work.
+	if _overlay_open():
+		return
 	if event is InputEventScreenTouch:
 		_saw_touch = true
 		var touch: InputEventScreenTouch = event

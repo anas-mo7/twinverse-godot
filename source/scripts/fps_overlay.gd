@@ -15,8 +15,9 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_label.add_theme_constant_override("outline_size", 6)
 	_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_label.position = Vector2(-110, 12)
-	_label.size = Vector2(100, 24)
+	# Sits left of the touch Menu button so the two never overlap.
+	_label.position = Vector2(-300, 16)
+	_label.size = Vector2(180, 24)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_label)
 	_refresh_visibility()

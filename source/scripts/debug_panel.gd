@@ -22,7 +22,9 @@ var _tween: Tween
 
 func _ready() -> void:
 	layer = 10
-	visible = true
+	# The keyboard hint is meaningless on a phone, and a release build should not
+	# carry a dev overlay at all.
+	visible = not (OS.has_feature("mobile") or OS.has_feature("web") or OS.is_debug_build() == false)
 	_label.text = TOGGLE_HINT
 	_panel.scale = Vector2.ONE
 	_panel.pivot_offset = Vector2.ZERO

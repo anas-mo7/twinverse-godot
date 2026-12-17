@@ -44,8 +44,9 @@ const SEA_LEVEL: int = 0  # surface at-or-below this is sand (beaches)
 const SNOW_LINE: int = 18  # above this, mountain tops turn to bare stone
 const STORY_MESSAGE_RANGE: float = 18.0
 const COURT_HALF: int = 7
-const SIGN_X: int = 3   # signpost beside the path
-const SIGN_Z: int = 4
+const APPROACH_Z: int = -10   # the path runs this far back, so the view can stand there
+const SIGN_X: int = 8   # signpost off the side of the path
+const SIGN_Z: int = 5
 const LANDMARK_X: int = 6
 const LANDMARK_Z: int = 6
 const SPAWN_CLEAR_RADIUS: int = 6  # no trees this close to spawn
@@ -624,6 +625,7 @@ func _compute_chunk(coord: Vector2i) -> Dictionary:
                 if _is_cave(x, y, z, surface_y):
                     continue
                 blocks[Vector3i(x, y, z)] = _block_for_depth(biome, surface_y, dy)
+    _level_approach(coord, blocks, cache)
     _place_landmarks(coord, blocks, cache)
     # Scan the chunk plus a 2-column border so trees rooted in neighboring
     # chunks still drop their leaves into this one.
@@ -640,6 +642,22 @@ func _compute_chunk(coord: Vector2i) -> Dictionary:
     return {"blocks": blocks, "columns": cache}
 
 
+## Levels the approach corridor to the station. Runs per chunk, because the path
+## starts in one chunk and the station stands in another, and a corridor levelled
+## in only one of them leaves a wall across the walk.
+func _level_approach(coord: Vector2i, blocks: Dictionary, cache: Dictionary) -> void:
+    var base_x: int = coord.x * CHUNK_SIZE
+    var base_z: int = coord.y * CHUNK_SIZE
+    var target: int = int(_column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0])
+    for x in range(base_x, base_x + CHUNK_SIZE):
+        for z in range(base_z, base_z + CHUNK_SIZE):
+            var on_second_arm: bool = x >= LANDMARK_X - 2 and x <= LANDMARK_X + 2 and z >= APPROACH_Z and z <= LANDMARK_Z + 2
+            var on_first_arm: bool = z >= -2 and z <= 2 and x >= APPROACH_Z and x <= LANDMARK_X + 2
+            if not on_second_arm and not on_first_arm:
+                continue
+            _level_column(x, z, target, blocks, cache)
+
+
 ## The travel station: a small stone plinth and an arch on open, level ground,
 ## with a path leading to it from spawn and trees around it, so arriving there
 ## reads as arriving somewhere rather than as walking into a quarry.
@@ -654,12 +672,6 @@ func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) ->
     for dx in range(-COURT_HALF, COURT_HALF + 1):
         for dz in range(-COURT_HALF, COURT_HALF + 1):
             _level_column(LANDMARK_X + dx, LANDMARK_Z + dz, surface_y, blocks, cache)
-    for step in range(-3, LANDMARK_X + 4):
-        for wide in range(-2, 3):
-            _level_column(step, wide, surface_y, blocks, cache)
-    for step in range(-3, LANDMARK_Z + 4):
-        for wide in range(-2, 3):
-            _level_column(LANDMARK_X + wide, step, surface_y, blocks, cache)
 
     # Path from spawn to the station: two arms of three-wide stone that follow
     # the ground under them, so the path is walked rather than climbed.
@@ -668,7 +680,7 @@ func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) ->
             var arm_a: int = int(_column_info_cached(step, wide, cache)[0])
             blocks[Vector3i(step, arm_a, wide)] = TYPE_COBBLE
             blocks.erase(Vector3i(step, arm_a + 1, wide))
-    for step in range(1, LANDMARK_Z + 1):
+    for step in range(APPROACH_Z, LANDMARK_Z + 1):
         for wide in range(-1, 2):
             var arm_b: int = int(_column_info_cached(LANDMARK_X + wide, step, cache)[0])
             blocks[Vector3i(LANDMARK_X + wide, arm_b, step)] = TYPE_COBBLE
@@ -695,12 +707,12 @@ func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) ->
     # A signpost beside the path, where the message will be written.
     for dy in range(1, 4):
         blocks[Vector3i(SIGN_X, surface_y + dy, SIGN_Z)] = TYPE_WOOD
-    for dx in range(-2, 3):
+    for dx in range(-1, 2):
         for dy in range(3, 5):
             blocks[Vector3i(SIGN_X + dx, surface_y + dy, SIGN_Z)] = TYPE_WOOD
 
     # Trees standing around the courtyard, so the station has company.
-    for spot: Vector2i in [Vector2i(-6, -4), Vector2i(10, -6), Vector2i(-4, 11), Vector2i(11, 10)]:
+    for spot: Vector2i in [Vector2i(-9, -8), Vector2i(15, -9), Vector2i(-9, 14), Vector2i(15, 14)]:
         var tx: int = LANDMARK_X + spot.x
         var tz: int = LANDMARK_Z + spot.y
         var t_top: int = int(_column_info_cached(tx, tz, cache)[0])
@@ -1149,9 +1161,9 @@ func _place_story_markers() -> void:
     _story_message = Label3D.new()
     _story_message.name = "MessageForMalak"
     _story_message.text = String(story.get("MALAK_MESSAGE"))
-    _story_message.font_size = 44
-    _story_message.pixel_size = 0.0045
-    _story_message.width = 640.0
+    _story_message.font_size = 40
+    _story_message.pixel_size = 0.0042
+    _story_message.width = 440.0
     _story_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _story_message.outline_size = 10
     _story_message.rotation.y = toward_walker

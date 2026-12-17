@@ -31,8 +31,8 @@ func _init() -> void:
 	root.add_child(cam)
 	cam.current = true
 	cam.fov = 70.0
-	cam.global_position = Vector3(6.0, base_y + 4.2, -4.5)
-	cam.look_at(Vector3(4.2, base_y + 4.4, 6.0), Vector3.UP)
+	cam.global_position = Vector3(6.0, base_y + 2.6, -5.0)
+	cam.look_at(Vector3(6.0, base_y + 3.6, 6.0), Vector3.UP)
 	# The desktop-only dev hint has no business in a phone frame.
 	for panel: Node in get_nodes_in_group("debug_panel"):
 		if panel is CanvasItem:

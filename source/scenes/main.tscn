@@ -48,11 +48,11 @@ glow_intensity = 0.55
 glow_bloom = 0.18
 fog_enabled = true
 fog_light_color = Color(0.42, 0.38, 0.78, 1)
-fog_light_energy = 1.1
+fog_light_energy = 0.85
 fog_sun_scatter = 0.15
-fog_density = 0.016
+fog_density = 0.0045
 fog_aerial_perspective = 0.5
-fog_sky_affect = 0.4
+fog_sky_affect = 0.25
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.35

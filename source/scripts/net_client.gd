@@ -27,18 +27,28 @@ var room_seed: int = 0
 var is_joined: bool = false
 var last_detail: String = ""
 
+var room_secret: String = ""
 var _socket: WebSocketPeer = null
 var _want_join: bool = false
 var _join_sent: bool = false
 
 
 func relay_url() -> String:
-	return String(ProjectSettings.get_setting(RELAY_URL_SETTING, DEFAULT_RELAY_URL))
+	var configured: String = String(ProjectSettings.get_setting(RELAY_URL_SETTING, DEFAULT_RELAY_URL))
+	if OS.has_feature("web"):
+		# A ?relay= override makes local testing and any future host a URL away.
+		var bridge: Object = Engine.get_singleton("JavaScriptBridge") if Engine.has_singleton("JavaScriptBridge") else null
+		if bridge != null:
+			var override: String = String(bridge.call("eval", "new URLSearchParams(location.search).get('relay') || ''", true))
+			if not override.is_empty():
+				return override
+	return configured
 
 
 ## Joins (or rejoins) a room. Calling it again with the same id reconnects into
 ## the same seat and pulls the current world state back from the relay.
-func join(room: String, id: String, seed_value: int = 0) -> void:
+func join(room: String, id: String, secret: String = "") -> void:
+	room_secret = secret
 	room_code = room
 	player_id = id
 	if relay_url().is_empty():
@@ -79,8 +89,8 @@ func _send(payload: Dictionary) -> void:
 	_socket.send_text(JSON.stringify(payload))
 
 
-## On the web build, ?room=CODE in the URL joins that room at start, which is
-## also how an invite link works.
+## On the web build, ?room=CODE&k=SECRET in the URL joins that room at start:
+## one link is all the other player needs, and the key keeps the room private.
 func join_from_url_if_present() -> bool:
 	if not OS.has_feature("web"):
 		return false
@@ -89,11 +99,17 @@ func join_from_url_if_present() -> bool:
 	if bridge == null:
 		return false
 	code = String(bridge.call("eval", "new URLSearchParams(location.search).get('room') || ''", true))
+	var key: String = String(bridge.call("eval", "new URLSearchParams(location.search).get('k') || ''", true))
 	if code.is_empty():
 		return false
 	var profile: Node = get_node_or_null("/root/PerfProfile")
 	var id: String = String(profile.get("player_id")) if profile != null else "player"
-	join(code, id)
+	var bridge2: Object = Engine.get_singleton("JavaScriptBridge") if Engine.has_singleton("JavaScriptBridge") else null
+	if bridge2 != null:
+		var named: String = String(bridge2.call("eval", "new URLSearchParams(location.search).get('player') || ''", true))
+		if not named.is_empty():
+			id = named
+	join(code, id, key)
 	return true
 
 
@@ -116,7 +132,7 @@ func _process(_delta: float) -> void:
 
 
 func _send_join() -> void:
-	var payload: Dictionary = {"t": "join", "room": room_code, "id": player_id}
+	var payload: Dictionary = {"t": "join", "room": room_code, "id": player_id, "k": room_secret}
 	if room_seed != 0:
 		payload["seed"] = room_seed
 	_socket.send_text(JSON.stringify(payload))
@@ -140,6 +156,13 @@ func _handle(text: String) -> void:
 			for peer_id: Variant in msg.get("peers", []):
 				if String(peer_id) != player_id:
 					peer_joined.emit(String(peer_id))
+		"rejected":
+			is_joined = false
+			last_detail = String(msg.get("reason", "The room refused the connection."))
+			link_changed.emit(false, last_detail)
+			if _socket != null:
+				_socket.close()
+				_socket = null
 		"peer_joined":
 			peer_joined.emit(String(msg.get("id", "")))
 		"peer_left":
@@ -161,3 +184,15 @@ func _handle(text: String) -> void:
 
 func _ready() -> void:
 	join_from_url_if_present()
+
+
+## The link to hand to the other player: room code plus the room's key.
+func invite_link() -> String:
+	var base: String = ""
+	if OS.has_feature("web"):
+		var bridge: Object = Engine.get_singleton("JavaScriptBridge") if Engine.has_singleton("JavaScriptBridge") else null
+		if bridge != null:
+			base = String(bridge.call("eval", "location.origin + location.pathname", true))
+	if base.is_empty():
+		base = "https://anas-mo7.github.io/twinverse-godot/"
+	return "%s?room=%s&k=%s" % [base, room_code, room_secret]

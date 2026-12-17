@@ -36,6 +36,14 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(String(raw)); } catch { return; }
     if (msg.t === 'join') {
       room = roomFor(String(msg.room || 'default'), Number.isFinite(msg.seed) ? msg.seed : undefined);
+      const secret = String(msg.k || '');
+      if (room.secret === null || room.secret === undefined) {
+        room.secret = secret;
+      } else if (room.secret !== secret) {
+        send(ws, { t: 'rejected', reason: 'This room is private. Use the full invite link.' });
+        ws.close();
+        return;
+      }
       id = String(msg.id || `peer-${Math.random().toString(36).slice(2, 8)}`);
       room.members.set(id, ws);
       const edits = [];

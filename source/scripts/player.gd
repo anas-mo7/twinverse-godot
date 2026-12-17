@@ -111,7 +111,7 @@ var _first_person: bool = true
 
 # --- on-screen touch input (see scripts/touch_controls.gd) ---
 const TOUCH_LOOK_SENSITIVITY: float = 0.0035
-const NET_STATE_INTERVAL: float = 0.1
+const NET_STATE_INTERVAL: float = 0.2  # 5 Hz: enough to look smooth, cheap on a phone plan
 var _net_tick: float = 0.0
 var _touch_move: Vector2 = Vector2.ZERO
 var _touch_mining: bool = false

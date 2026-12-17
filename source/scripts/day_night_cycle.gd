@@ -118,9 +118,9 @@ func _apply(delta: float) -> void:
 		_sky.sky_top_color = top
 		_sky.sky_horizon_color = horizon
 		_sky.ground_bottom_color = NIGHT_GROUND_BOTTOM.lerp(DAY_GROUND_BOTTOM, daylight)
-		_sky.ground_horizon_color = NIGHT_GROUND_HORIZON.lerp(DAY_GROUND_HORIZON, daylight).lerp(
-			SUNSET_HORIZON, glow * 0.6
-		)
+		# Ground horizon takes the sky's horizon colour exactly, so the seam
+		# between sky and ground reads as one gradient instead of a band.
+		_sky.ground_horizon_color = horizon
 
 	if _env != null:
 		_env.ambient_light_color = AMBIENT_NIGHT.lerp(AMBIENT_DAY, daylight)

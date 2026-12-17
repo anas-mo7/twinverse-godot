@@ -5,7 +5,7 @@ extends Node3D
 
 @export var world_path: NodePath
 @export var cow_scene: PackedScene = preload("res://scenes/cow.tscn")
-@export var spawn_count: int = 3
+@export var spawn_count: int = 1
 @export var spawn_min_radius: int = 10
 @export var spawn_max_radius: int = 20
 

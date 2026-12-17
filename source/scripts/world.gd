@@ -23,11 +23,15 @@ extends Node3D
 ##   when needed), so rendering and collision remain in sync.
 
 const CHUNK_SIZE: int = 16
-const RENDER_DISTANCE: int = 5  # chunks (chebyshev radius) kept loaded around player
-const UNLOAD_DISTANCE: int = 6  # one-chunk hysteresis beyond the render radius
+## Chunks (chebyshev radius) kept loaded around the player. 3 = 48 m, which is
+## the budget-phone profile; a desktop can raise it at runtime.
+var render_distance: int = 3
+const RENDER_DISTANCE_MIN: int = 2
+const RENDER_DISTANCE_MAX: int = 6
+const UNLOAD_DISTANCE: int = 4  # one-chunk hysteresis beyond the render radius
 const INITIAL_SYNC_RADIUS: int = 1  # 3x3 generated synchronously (ground under spawn)
-const INITIAL_STREAM_RADIUS: int = 5  # match the normal 11x11 render window
-const COLLISION_DISTANCE: int = 3  # covers animals throughout their 48 m active radius
+const INITIAL_STREAM_RADIUS: int = 3  # match the normal 7x7 render window
+const COLLISION_DISTANCE: int = 2  # small window around the player; keeps physics cheap
 const GEN_BUDGET_USEC: int = 3500  # per-frame time budget for chunk work
 # Leave CPU capacity for rendering, physics, and the main thread. Dispatching the
 # entire 11x11 startup window at once saturates every worker for several seconds.
@@ -68,10 +72,10 @@ const TREE_CELL_CHANCE: Dictionary = {
 ## Multiplied into each block texture so the world shares one muted palette.
 const BLOCK_TINT: Dictionary = {
     "dirt": Color(0.86, 0.78, 0.70),
-    "grass": Color(0.66, 0.80, 0.55),
+    "grass": Color(0.55, 0.68, 0.46),
     "cobble": Color(0.84, 0.84, 0.86),
     "wood": Color(0.86, 0.76, 0.64),
-    "leaves": Color(0.58, 0.76, 0.52),
+    "leaves": Color(0.46, 0.62, 0.42),
     "sand": Color(0.92, 0.87, 0.74),
 }
 
@@ -155,6 +159,10 @@ var _n_cave_chambers: FastNoiseLite
 
 
 func _ready() -> void:
+    add_to_group("voxel_world")
+    var profile: Node = get_node_or_null("/root/PerfProfile")
+    if profile != null:
+        render_distance = clampi(int(profile.get("render_distance")), RENDER_DISTANCE_MIN, RENDER_DISTANCE_MAX)
     add_to_group("world")
     if ProjectSettings.has_setting(RUNTIME_SEED_SETTING):
         world_seed = int(ProjectSettings.get_setting(RUNTIME_SEED_SETTING, DEFAULT_SEED))
@@ -169,6 +177,14 @@ func _ready() -> void:
         for cz in range(-INITIAL_SYNC_RADIUS, INITIAL_SYNC_RADIUS + 1):
             _generate_chunk_sync(Vector2i(cx, cz))
     _queue_initial_area()
+
+
+func set_render_distance(chunks: int) -> void:
+    var clamped: int = clampi(chunks, RENDER_DISTANCE_MIN, RENDER_DISTANCE_MAX)
+    if clamped == render_distance:
+        return
+    render_distance = clamped
+    _refresh_desired_chunks(_last_player_chunk)
 
 
 func _exit_tree() -> void:
@@ -224,10 +240,10 @@ func _chunk_of(pos: Vector3i) -> Vector2i:
 
 
 func _refresh_desired_chunks(pc: Vector2i) -> void:
-    # Queue missing chunks within RENDER_DISTANCE, nearest first.
+    # Queue missing chunks within render_distance, nearest first.
     var wanted: Array = []
-    for dx in range(-RENDER_DISTANCE, RENDER_DISTANCE + 1):
-        for dz in range(-RENDER_DISTANCE, RENDER_DISTANCE + 1):
+    for dx in range(-render_distance, render_distance + 1):
+        for dz in range(-render_distance, render_distance + 1):
             var c: Vector2i = pc + Vector2i(dx, dz)
             if not _loaded.has(c) and not _queued.has(c):
                 wanted.append(c)
@@ -466,7 +482,7 @@ func _run_jobs(budget_usec: int) -> void:
             # If an unload had already started when the player returned, rebuild
             # the chunk without waiting for another chunk-boundary crossing.
             if kind == "unload" and not _loaded.has(job["coord"]) \
-                    and _chebyshev(job["coord"], _last_player_chunk) <= RENDER_DISTANCE:
+                    and _chebyshev(job["coord"], _last_player_chunk) <= render_distance:
                 var coord: Vector2i = job["coord"]
                 _queued[coord] = true
                 _job_queue.append(_make_gen_job(coord, true))

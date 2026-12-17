@@ -44,6 +44,7 @@ func _layout() -> void:
 		"break": {"center": Vector2(size.x - radius * 1.35, size.y - radius * 2.2), "radius": radius * 0.78, "label": "Break"},
 		"place": {"center": Vector2(size.x - radius * 2.6, size.y - radius * 1.25), "radius": radius * 0.62, "label": "Place"},
 		"jump": {"center": Vector2(size.x - radius * 1.35, size.y - radius * 0.85), "radius": radius * 0.62, "label": "Jump"},
+		"menu": {"center": Vector2(size.x - radius * 0.7, radius * 0.7), "radius": radius * 0.5, "label": "Menu"},
 	}
 	_draw_node.queue_redraw()
 
@@ -137,6 +138,10 @@ func _press_button(name: String) -> void:
 		"jump":
 			if player.has_method("queue_touch_jump"):
 				player.call("queue_touch_jump")
+		"menu":
+			var menus: Array = get_tree().get_nodes_in_group("settings_menu")
+			if not menus.is_empty() and menus[0].has_method("open"):
+				menus[0].call("open")
 	_draw_node.queue_redraw()
 
 

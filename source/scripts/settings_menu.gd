@@ -160,6 +160,9 @@ func _show_main() -> void:
         status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         _vbox.add_child(status)
 
+    _vbox.add_child(_make_button(_profile_button_text(), _on_cycle_profile))
+    _vbox.add_child(_make_button(_fps_button_text(), _on_toggle_fps))
+    _vbox.add_child(_make_button(_distance_button_text(), _on_cycle_distance))
     _vbox.add_child(_make_button("Back to Game", _on_back_to_game))
     _vbox.add_child(_make_button("Create Multiplayer Room", _on_create_room))
     _vbox.add_child(_make_button("Join Multiplayer Room", _on_show_join_input))
@@ -341,3 +344,56 @@ func _input(event: InputEvent) -> void:
         if event.keycode == KEY_ESCAPE:
             close()
             get_viewport().set_input_as_handled()
+
+
+func _profile() -> Node:
+    return get_node_or_null("/root/PerfProfile")
+
+
+func _profile_button_text() -> String:
+    var profile: Node = _profile()
+    if profile == null:
+        return "Render scale"
+    return "Render scale: %.2fx" % float(profile.get("render_scale"))
+
+
+func _fps_button_text() -> String:
+    var profile: Node = _profile()
+    if profile == null:
+        return "FPS counter"
+    return "FPS counter: %s" % ("On" if bool(profile.get("show_fps")) else "Off")
+
+
+func _distance_button_text() -> String:
+    var profile: Node = _profile()
+    if profile == null:
+        return "Draw distance"
+    return "Draw distance: %d chunks" % int(profile.get("render_distance"))
+
+
+func _on_cycle_profile() -> void:
+    var profile: Node = _profile()
+    if profile == null:
+        return
+    var current: float = float(profile.get("render_scale"))
+    var next: float = 1.0 if current >= 0.99 else (0.8 if current < 0.7 else 0.6)
+    profile.call("set_render_scale", next)
+    _show_main()
+
+
+func _on_toggle_fps() -> void:
+    var profile: Node = _profile()
+    if profile == null:
+        return
+    profile.call("set_show_fps", not bool(profile.get("show_fps")))
+    _show_main()
+
+
+func _on_cycle_distance() -> void:
+    var profile: Node = _profile()
+    if profile == null:
+        return
+    var current: int = int(profile.get("render_distance"))
+    var next: int = current + 1 if current < 5 else 2
+    profile.call("set_render_distance", next)
+    _show_main()

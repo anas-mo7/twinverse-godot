@@ -30,6 +30,9 @@ func _load() -> void:
 	if is_phone_class():
 		render_scale = PHONE_RENDER_SCALE
 		render_distance = PHONE_RENDER_DISTANCE
+		# The only device we can measure on is the player's phone, so the counter
+		# starts visible there.
+		show_fps = true
 	else:
 		render_scale = DESKTOP_RENDER_SCALE
 		render_distance = DESKTOP_RENDER_DISTANCE

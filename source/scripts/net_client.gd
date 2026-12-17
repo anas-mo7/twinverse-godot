@@ -19,7 +19,7 @@ signal edit_received(pos: Vector3i, block_type: String)
 signal link_changed(connected: bool, detail: String)
 
 const RELAY_URL_SETTING: String = "twinverse/multiplayer/relay_url"
-const DEFAULT_RELAY_URL: String = "ws://127.0.0.1:9080"
+const DEFAULT_RELAY_URL: String = ""  # set when we have a host we can pay for
 
 var room_code: String = ""
 var player_id: String = ""
@@ -41,6 +41,10 @@ func relay_url() -> String:
 func join(room: String, id: String, seed_value: int = 0) -> void:
 	room_code = room
 	player_id = id
+	if relay_url().is_empty():
+		last_detail = "No relay host is configured yet, so rooms are offline."
+		link_changed.emit(false, last_detail)
+		return
 	_want_join = true
 	_socket = WebSocketPeer.new()
 	_join_sent = false
@@ -73,6 +77,24 @@ func _send(payload: Dictionary) -> void:
 	if _socket == null or _socket.get_ready_state() != WebSocketPeer.STATE_OPEN or not is_joined:
 		return
 	_socket.send_text(JSON.stringify(payload))
+
+
+## On the web build, ?room=CODE in the URL joins that room at start, which is
+## also how an invite link works.
+func join_from_url_if_present() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	var code: String = ""
+	var bridge: Object = Engine.get_singleton("JavaScriptBridge") if Engine.has_singleton("JavaScriptBridge") else null
+	if bridge == null:
+		return false
+	code = String(bridge.call("eval", "new URLSearchParams(location.search).get('room') || ''", true))
+	if code.is_empty():
+		return false
+	var profile: Node = get_node_or_null("/root/PerfProfile")
+	var id: String = String(profile.get("player_id")) if profile != null else "player"
+	join(code, id)
+	return true
 
 
 func _process(_delta: float) -> void:
@@ -135,3 +157,7 @@ func _handle(text: String) -> void:
 				Vector3i(int(p[0]), int(p[1]), int(p[2])),
 				String(msg.get("type", ""))
 			)
+
+
+func _ready() -> void:
+	join_from_url_if_present()

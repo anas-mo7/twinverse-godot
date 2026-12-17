@@ -7,6 +7,7 @@ func _initialize() -> void:
     root.add_child(scene)
     for i in 90:
         await process_frame
+    ProjectSettings.set_setting("twinverse/multiplayer/relay_url", "ws://127.0.0.1:9080")
     var net: Node = root.get_node_or_null("Net")
     var profile: Node = root.get_node_or_null("PerfProfile")
     net.call("join", "DUO1", OS.get_environment("PEER_ID") if OS.get_environment("PEER_ID") != "" else String(profile.get("player_id")))

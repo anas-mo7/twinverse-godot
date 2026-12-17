@@ -38,7 +38,7 @@ move_forward="{\"deadzone\": 0.5, \"events\": [{\"__gd_type\": \"InputEventKey\"
 
 [twinverse]
 
-multiplayer/relay_url="ws://127.0.0.1:9080"
+multiplayer/relay_url=""
 
 [physics]
 

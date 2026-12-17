@@ -44,6 +44,7 @@ wss.on('connection', (ws) => {
         edits.push([x, y, z, type]);
       }
       send(ws, { t: 'joined', id, room: msg.room, seed: room.seed, edits, peers: [...room.members.keys()] });
+      console.log(`join room=${msg.room} id=${id} members=${room.members.size} seed=${room.seed}`);
       broadcast(room, id, { t: 'peer_joined', id });
       return;
     }
@@ -56,6 +57,7 @@ wss.on('connection', (ws) => {
       const [x, y, z] = msg.pos;
       const key = `${x},${y},${z}`;
       if (msg.type) room.edits.set(key, String(msg.type)); else room.edits.delete(key);
+      console.log(`edit room=${[...rooms.keys()].find((k) => rooms.get(k) === room)} from=${id} pos=${key} type=${msg.type}`);
       broadcast(room, id, { t: 'edit', pos: msg.pos, type: msg.type, from: id });
       return;
     }

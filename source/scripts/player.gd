@@ -111,6 +111,8 @@ var _first_person: bool = true
 
 # --- on-screen touch input (see scripts/touch_controls.gd) ---
 const TOUCH_LOOK_SENSITIVITY: float = 0.0035
+const NET_STATE_INTERVAL: float = 0.1
+var _net_tick: float = 0.0
 var _touch_move: Vector2 = Vector2.ZERO
 var _touch_mining: bool = false
 var _touch_jump_queued: bool = false
@@ -361,6 +363,13 @@ func _physics_process(delta: float) -> void:
     # Fly mode ignores gravity entirely.
     if not _flying and not is_on_floor():
         velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity", 9.8) * delta
+
+    _net_tick += delta
+    if _net_tick >= NET_STATE_INTERVAL:
+        _net_tick = 0.0
+        var net: Node = get_node_or_null("/root/Net")
+        if net != null:
+            net.call("send_state", global_position, rotation.y)
 
     var input_locked: bool = not _input_active()
     if input_locked:
@@ -844,6 +853,9 @@ func _try_place_block() -> void:
 
 
 func _sync_block_added(pos: Vector3i, type: String) -> void:
+    var net: Node = get_node_or_null("/root/Net")
+    if net != null:
+        net.call("send_edit", pos, type)
     if _multiplayer_mgr == null:
         return
     if _multiplayer_mgr.has_method("sync_block_added"):
@@ -851,6 +863,9 @@ func _sync_block_added(pos: Vector3i, type: String) -> void:
 
 
 func _sync_block_removed(pos: Vector3i) -> void:
+    var net: Node = get_node_or_null("/root/Net")
+    if net != null:
+        net.call("send_edit", pos, "")
     if _multiplayer_mgr == null:
         return
     if _multiplayer_mgr.has_method("sync_block_removed"):

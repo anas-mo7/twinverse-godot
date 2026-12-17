@@ -25,6 +25,7 @@ MpManager="*res://scripts/multiplayer_manager.gd"
 GameSettingsMenu="*res://scripts/settings_menu.gd"
 SceneTransition="*res://scripts/scene_transition.gd"
 PerfProfile="*res://scripts/perf_profile.gd"
+Net="*res://scripts/net_client.gd"
 
 [display]
 
@@ -34,6 +35,10 @@ window/vsync/vsync_mode="0"
 [input]
 
 move_forward="{\"deadzone\": 0.5, \"events\": [{\"__gd_type\": \"InputEventKey\", \"device\": -1, \"keycode\": 87}]}"
+
+[twinverse]
+
+multiplayer/relay_url="ws://127.0.0.1:9080"
 
 [physics]
 

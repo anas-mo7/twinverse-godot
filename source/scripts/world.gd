@@ -42,6 +42,8 @@ const DEFAULT_SEED: int = 1337
 const RUNTIME_SEED_SETTING: String = "game/runtime_world_seed"
 const SEA_LEVEL: int = 0  # surface at-or-below this is sand (beaches)
 const SNOW_LINE: int = 18  # above this, mountain tops turn to bare stone
+const LANDMARK_X: int = 6
+const LANDMARK_Z: int = 6
 const SPAWN_CLEAR_RADIUS: int = 6  # no trees this close to spawn
 const CAVE_MIN_DEPTH: int = 4  # preserve a solid roof and safe spawn surface
 const CAVE_BOTTOM_MARGIN: int = 2  # never open the generated world's underside
@@ -160,6 +162,9 @@ var _n_cave_chambers: FastNoiseLite
 
 func _ready() -> void:
     add_to_group("voxel_world")
+    var net: Node = get_node_or_null("/root/Net")
+    if net != null:
+        net.connect("edit_received", _on_net_edit)
     var profile: Node = get_node_or_null("/root/PerfProfile")
     if profile != null:
         render_distance = clampi(int(profile.get("render_distance")), RENDER_DISTANCE_MIN, RENDER_DISTANCE_MAX)
@@ -177,6 +182,15 @@ func _ready() -> void:
         for cz in range(-INITIAL_SYNC_RADIUS, INITIAL_SYNC_RADIUS + 1):
             _generate_chunk_sync(Vector2i(cx, cz))
     _queue_initial_area()
+
+
+func _on_net_edit(pos: Vector3i, block_type: String) -> void:
+    # A block change from the other player: apply it exactly as a local edit, so
+    # the mesh and the collision shape both update.
+    if block_type.is_empty():
+        remove_block(pos)
+    else:
+        add_block(pos, block_type)
 
 
 func set_render_distance(chunks: int) -> void:
@@ -615,13 +629,28 @@ func _compute_chunk(coord: Vector2i) -> Dictionary:
 
 ## Dirt tower at (5, 5) — placed as terrain when its chunk generates.
 func _place_landmarks(coord: Vector2i, blocks: Dictionary, cache: Dictionary) -> void:
-    if coord != _chunk_of_xz(5, 5):
+    # A travel-station arch near spawn: a small stone platform with two pillars
+    # and a lintel, so the world has one landmark you can see from the spawn
+    # point instead of only terrain. Deterministic, and kept inside one chunk.
+    if coord != _chunk_of_xz(LANDMARK_X, LANDMARK_Z):
         return
-    var surface_y: int = _column_info_cached(5, 5, cache)[0]
-    for dy in range(1, 6):
-        var pos: Vector3i = Vector3i(5, surface_y + dy, 5)
-        if not blocks.has(pos):
-            blocks[pos] = TYPE_DIRT
+    var surface_y: int = _column_info_cached(LANDMARK_X, LANDMARK_Z, cache)[0]
+    var half: int = 3
+    for dx in range(-half, half + 1):
+        for dz in range(-half, half + 1):
+            var ground: Vector3i = Vector3i(LANDMARK_X + dx, surface_y, LANDMARK_Z + dz)
+            blocks[ground] = TYPE_COBBLE
+            var above: Vector3i = ground + Vector3i.UP
+            if blocks.has(above) and String(blocks[above]) in [TYPE_LEAVES, TYPE_WOOD]:
+                blocks.erase(above)
+    for side in [-2, 2]:
+        for dy in range(1, 6):
+            blocks[Vector3i(LANDMARK_X + side, surface_y + dy, LANDMARK_Z)] = TYPE_COBBLE
+    for dx in range(-2, 3):
+        blocks[Vector3i(LANDMARK_X + dx, surface_y + 6, LANDMARK_Z)] = TYPE_COBBLE
+    # Wooden caps where the lintel meets the pillars.
+    for side in [-2, 2]:
+        blocks[Vector3i(LANDMARK_X + side, surface_y + 5, LANDMARK_Z)] = TYPE_WOOD
 
 
 ## Merges worker-computed blocks into the world dictionaries in small batches,

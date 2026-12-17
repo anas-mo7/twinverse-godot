@@ -18,6 +18,8 @@ var render_distance: int = 3
 var show_fps: bool = false
 ## Outfit id per character; his clothes and Malak's are saved separately.
 var outfits: Dictionary = {"anas": "classic", "malak": "classic"}
+## Stable id for this install, used as the seat in a room.
+var player_id: String = ""
 
 
 func _ready() -> void:
@@ -45,6 +47,10 @@ func _load() -> void:
 		show_fps = bool(config.get_value("hud", "show_fps", show_fps))
 		outfits["anas"] = String(config.get_value("wardrobe", "anas", outfits["anas"]))
 		outfits["malak"] = String(config.get_value("wardrobe", "malak", outfits["malak"]))
+		player_id = String(config.get_value("net", "player_id", ""))
+	if player_id.is_empty():
+		player_id = "p-%06x" % randi()
+		_save()
 	apply()
 
 
@@ -88,4 +94,5 @@ func _save() -> void:
 	config.set_value("hud", "show_fps", show_fps)
 	config.set_value("wardrobe", "anas", outfit_for("anas"))
 	config.set_value("wardrobe", "malak", outfit_for("malak"))
+	config.set_value("net", "player_id", player_id)
 	config.save(CONFIG_PATH)

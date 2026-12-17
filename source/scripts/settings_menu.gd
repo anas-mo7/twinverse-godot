@@ -168,8 +168,8 @@ func _show_main() -> void:
     _vbox.add_child(_make_button(_fps_button_text(), _on_toggle_fps))
     _vbox.add_child(_make_button(_distance_button_text(), _on_cycle_distance))
     _vbox.add_child(_make_button("Back to Game", _on_back_to_game))
-    _vbox.add_child(_make_button("Create Multiplayer Room", _on_create_room))
-    _vbox.add_child(_make_button("Join Multiplayer Room", _on_show_join_input))
+    _vbox.add_child(_make_button("Create Room", _on_create_room))
+    _vbox.add_child(_make_button("Join Room", _on_show_join_input))
 
     if _multiplayer_mgr != null and _multiplayer_mgr.is_active():
         _vbox.add_child(_make_button("Leave Room", _on_leave_room))
@@ -247,7 +247,24 @@ func _on_show_main() -> void:
     _show_main()
 
 
+func _net() -> Node:
+    return get_node_or_null("/root/Net")
+
+
+func _player_id() -> String:
+    var profile: Node = _profile()
+    if profile == null:
+        return "player"
+    return String(profile.get("player_id"))
+
+
 func _on_create_room() -> void:
+    var net: Node = _net()
+    if net != null:
+        var code: String = "%04d" % randi_range(0, 9999)
+        net.call("join", code, _player_id())
+        _show_code(code)
+        return
     if _multiplayer_mgr == null:
         _show_status("Multiplayer manager unavailable.")
         return
@@ -283,6 +300,11 @@ func _on_join_submit_text(text: String) -> void:
     var code: String = text.strip_edges()
     if code.length() != 4 or not code.is_valid_int():
         _show_status("Invalid code. Enter exactly 4 digits.")
+        return
+    var net: Node = _net()
+    if net != null:
+        net.call("join", code, _player_id())
+        _show_status("Joining room %s..." % code)
         return
     if _multiplayer_mgr == null:
         _show_status("Multiplayer manager unavailable.")

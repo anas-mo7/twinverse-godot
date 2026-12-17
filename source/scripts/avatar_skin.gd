@@ -73,8 +73,8 @@ static func _apply_recursive(node: Node, palette: Dictionary) -> void:
             if part != "" and palette.has(part):
                 _recolor(child, palette[part])
             if String(child.name) in ["LeftEye", "RightEye"]:
-                # A slightly larger eye reads as a face at gameplay distance.
-                child.scale = Vector3(1.7, 1.5, 1.0)
+                # Replaced by sclera + pupil geometry added in dress().
+                child.visible = false
         _apply_recursive(child, palette)
 
 
@@ -102,6 +102,20 @@ static func dress(root: Node, palette_id: String) -> void:
     var palette: Dictionary = PALETTES[id]
     _add_box(root, "Hood", Vector3(0.0, 1.30, 0.17), Vector3(0.36, 0.24, 0.16),
         (palette["shirt"] as Color).darkened(0.12))
+    # Eyes: white sclera with a dark pupil in front of it, which reads as a face
+    # at gameplay distance instead of two flat dots.
+    for side in [-1.0, 1.0]:
+        _add_box(root, "EyeWhite", Vector3(0.105 * side, 1.50, -0.215),
+            Vector3(0.095, 0.075, 0.02), Color(0.96, 0.96, 0.94))
+        _add_box(root, "EyePupil", Vector3(0.105 * side + 0.008, 1.50, -0.228),
+            Vector3(0.045, 0.055, 0.02), Color(0.10, 0.08, 0.07))
+    # Hair that frames the face: sides and back, so the face reads as an opening
+    # in the hair rather than a flat bright square.
+    for side in [-1.0, 1.0]:
+        _add_box(root, "HairSide", Vector3(0.205 * side, 1.50, 0.02),
+            Vector3(0.06, 0.36, 0.42), palette["hair"])
+    _add_box(root, "HairBack", Vector3(0.0, 1.50, 0.21), Vector3(0.42, 0.36, 0.07),
+        palette["hair"])
     # Hair fringe across the top of the face.
     _add_box(root, "Fringe", Vector3(0.0, 1.63, -0.205), Vector3(0.40, 0.10, 0.05),
         palette["hair"])

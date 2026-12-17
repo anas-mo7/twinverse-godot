@@ -29,6 +29,7 @@ var _view: String = VIEW_MAIN
 # What we were attempting when the relay handshake started — drives the
 # message shown on connection_failed. "" = no pending action.
 var _pending_action: String = ""
+var _wardrobe_list: VBoxContainer
 
 
 func _enter_tree() -> void:
@@ -421,10 +422,20 @@ func _show_wardrobe() -> void:
     _view = "wardrobe"
     _clear_vbox()
     _vbox.add_child(_make_title("Wardrobe"))
+    var scroll: ScrollContainer = ScrollContainer.new()
+    # Size the list from the actual viewport so a short screen still shows Back.
+    var view_h: float = float(get_viewport().get_visible_rect().size.y)
+    scroll.custom_minimum_size = Vector2(0.0, clampf(view_h * 0.52, 150.0, 360.0))
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    var list: VBoxContainer = VBoxContainer.new()
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    list.add_theme_constant_override("separation", 6)
+    scroll.add_child(list)
+    _wardrobe_list = list
     for entry: Dictionary in CHARACTERS:
         var character_id: String = String(entry["id"])
         var subtitle: Label = _make_subtitle(String(entry["label"]))
-        _vbox.add_child(subtitle)
+        list.add_child(subtitle)
         var current: String = ""
         var profile: Node = _profile()
         if profile != null:
@@ -433,7 +444,8 @@ func _show_wardrobe() -> void:
             var label: String = String(OUTFIT_LABELS.get(outfit_id, outfit_id))
             if outfit_id == current:
                 label = "> " + label
-            _vbox.add_child(_make_button(label, _on_pick_outfit.bind(character_id, outfit_id)))
+            list.add_child(_make_button(label, _on_pick_outfit.bind(character_id, outfit_id)))
+    _vbox.add_child(scroll)
     _vbox.add_child(_make_button("Back", _show_main))
 
 
